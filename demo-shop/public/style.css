@@ -1,8 +1,17 @@
+/* The same look as HookReplay's own pages. */
 :root {
+  --ink: #14171a;
+  --muted: #5b626a;
+  --line: #e4e6e9;
+  --good: #17703a;
+  --bad: #b3261e;
+
+  color: var(--ink);
+  background: #fff;
   font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1a1a1a;
-  background: #fafafa;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -10,43 +19,48 @@ body {
 }
 
 main {
-  max-width: 32rem;
+  max-width: 34rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
 h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 .order {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  background: #fff;
+  padding: 1.25rem 0;
+  border: solid var(--line);
+  border-width: 1px 0;
 }
 
 .order p {
   margin: 0;
+  color: var(--muted);
 }
 
 .status {
-  padding: 0.25rem 1rem;
-  border: 1px solid #b3261e;
-  border-radius: 999px;
-  background: #fdf2f2;
-  color: #7a1a14;
-  font-size: 1.25rem;
+  color: var(--bad);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .status.paid {
-  border-color: #1a7f37;
-  background: #f0f8f2;
-  color: #135c28;
+  color: var(--good);
 }
 
 .actions {
@@ -55,14 +69,26 @@ h2 {
   gap: 0.5rem;
 }
 
+#log {
+  padding-left: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
 button {
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 1px solid #8a8a8a;
-  border-radius: 6px;
+  border: 1px solid #cfd3d8;
+  border-radius: 8px;
   background: #fff;
+  color: inherit;
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
+}
+
+button:hover {
+  border-color: #858b93;
+  background: #f6f7f8;
 }
 
 button:disabled {
@@ -70,13 +96,19 @@ button:disabled {
   opacity: 0.6;
 }
 
-.primary {
-  border-color: #1f5fbf;
-  background: #1f5fbf;
+.primary,
+.primary:disabled {
+  border-color: var(--ink);
+  background: var(--ink);
   color: #fff;
 }
 
+.primary:hover {
+  border-color: #343a41;
+  background: #343a41;
+}
+
 :focus-visible {
-  outline: 3px solid #1f5fbf;
+  outline: 2px solid #1f5fbf;
   outline-offset: 2px;
 }

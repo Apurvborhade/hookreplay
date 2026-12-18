@@ -38,10 +38,10 @@ function EventRow({ event }: { event: EventSummary }) {
     <li>
       <Link to={`/events/${event.id}`} className="event-row">
         <span className="method">{event.method}</span>
-        <time dateTime={event.receivedAt}>{formatDateTime(event.receivedAt)}</time>
         <span className="event-meta">
           {event.contentType ?? 'No content type'} · {formatSize(event.size)}
         </span>
+        <time dateTime={event.receivedAt}>{formatDateTime(event.receivedAt)}</time>
       </Link>
     </li>
   );
@@ -89,7 +89,7 @@ export default function EventList({ endpoint }: { endpoint: Endpoint }) {
     }
     return (
       <>
-        <ul className="event-list">
+        <ul className="row-list">
           {items.map((event) => (
             <EventRow key={event.id} event={event} />
           ))}
@@ -97,6 +97,7 @@ export default function EventList({ endpoint }: { endpoint: Endpoint }) {
         {events.hasNextPage && (
           <button
             type="button"
+            className="load-more"
             onClick={() => events.fetchNextPage()}
             disabled={events.isFetchingNextPage}
           >
@@ -108,11 +109,9 @@ export default function EventList({ endpoint }: { endpoint: Endpoint }) {
   }
 
   return (
-    <section className="section" aria-labelledby="webhooks-heading">
+    <section aria-labelledby="webhooks-heading">
       <div className="section-header">
-        <h2 id="webhooks-heading" className="section-title">
-          Webhooks
-        </h2>
+        <h2 id="webhooks-heading">Webhooks</h2>
         <button type="button" onClick={refresh} disabled={refreshing}>
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>

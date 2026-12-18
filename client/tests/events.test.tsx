@@ -233,7 +233,7 @@ describe('event details', () => {
     fakeApi({ event: details({ bodyText, size: bodyText.length }) });
     renderApp('/events/v1');
     expect((await screen.findByLabelText('Body', { selector: 'pre' })).textContent).toBe(bodyText);
-    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('main img')).toBeNull();
   });
 
   it('shows a binary body as Base64', async () => {

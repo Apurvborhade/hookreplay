@@ -26,7 +26,7 @@ function CreateEndpointForm() {
   }
 
   return (
-    <form className="inline-form" onSubmit={handleSubmit} noValidate>
+    <form className="inline-form" aria-label="New endpoint" onSubmit={handleSubmit} noValidate>
       <div className="field">
         <label htmlFor={`${id}-name`}>Name</label>
         <input
@@ -77,10 +77,10 @@ function EndpointList() {
   }
 
   return (
-    <ul className="endpoint-list">
+    <ul className="row-list">
       {endpoints.map((endpoint) => (
-        <li key={endpoint.id} className="endpoint-card">
-          <div className="endpoint-card-header">
+        <li key={endpoint.id} className="endpoint-row">
+          <div className="title-row">
             <h2>
               <Link to={`/endpoints/${endpoint.id}`}>{endpoint.name}</Link>
             </h2>
@@ -97,19 +97,17 @@ export default function EndpointsPage() {
   usePageTitle('Endpoints');
   return (
     <>
-      <h1>Endpoints</h1>
-      <section aria-labelledby="create-endpoint-heading" className="section">
-        <h2 id="create-endpoint-heading" className="section-title">
-          New endpoint
-        </h2>
+      <div className="page-header page-header--split">
+        <div>
+          <h1>Endpoints</h1>
+          <p className="lede">
+            Each endpoint has its own webhook URL. Give it to a service, and what it sends is saved
+            here.
+          </p>
+        </div>
         <CreateEndpointForm />
-      </section>
-      <section aria-labelledby="your-endpoints-heading" className="section">
-        <h2 id="your-endpoints-heading" className="section-title">
-          Your endpoints
-        </h2>
-        <EndpointList />
-      </section>
+      </div>
+      <EndpointList />
       <HealthStatus />
     </>
   );
