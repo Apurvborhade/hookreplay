@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ENDPOINT_NAME_MAX_LENGTH } from '../config/constants.js';
-import { isAllowedTargetUrl } from '../utils/targetUrl.js';
+import { targetUrlSchema } from './common.schemas.js';
 
 const name = z
   .string()
@@ -9,11 +9,7 @@ const name = z
   .max(ENDPOINT_NAME_MAX_LENGTH, `must be at most ${ENDPOINT_NAME_MAX_LENGTH} characters`);
 
 // null clears it.
-const forwardUrl = z
-  .string()
-  .trim()
-  .refine(isAllowedTargetUrl, 'must be an http or https URL without a username or password')
-  .nullable();
+const forwardUrl = targetUrlSchema.nullable();
 
 // Strict: any other field (userId, token, _id, ...) is rejected, never silently applied.
 export const createEndpointSchema = z.strictObject({
