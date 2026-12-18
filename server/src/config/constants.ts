@@ -44,6 +44,10 @@ export const RETRY_DELAYS_MS = [5_000, 30_000, 2 * 60_000, 10 * 60_000];
 // Up to 20% is added to each wait.
 export const RETRY_JITTER = 0.2;
 
+export const STREAM_HEARTBEAT_MS = 25_000;
+export const STREAM_MAX_AGE_MS = 60 * 60 * 1000;
+export const MAX_STREAMS_PER_USER = 20;
+
 export const EVENT_PAGE_SIZE_DEFAULT = 20;
 export const EVENT_PAGE_SIZE_MAX = 100;
 

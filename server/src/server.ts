@@ -4,6 +4,7 @@ import { connectDb, disconnectDb } from './config/db.js';
 import { SHUTDOWN_GRACE_MS } from './config/constants.js';
 import { ensureIndexes } from './models/index.js';
 import { createApp } from './app.js';
+import { closeAllStreams } from './services/liveUpdates.service.js';
 import { startDeliveryWorker, type DeliveryWorker } from './worker/deliveryWorker.js';
 import { logger } from './utils/logger.js';
 
@@ -68,6 +69,7 @@ function shutdown(signal: NodeJS.Signals): void {
     await disconnectDb();
     process.exit(0);
   });
+  closeAllStreams(); // after close(), so browsers cannot reconnect to this process
 }
 
 process.once('SIGTERM', shutdown);

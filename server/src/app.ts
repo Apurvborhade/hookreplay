@@ -9,6 +9,7 @@ import { createAuthRouter } from './routes/auth.routes.js';
 import { createDeliveryRouter } from './routes/delivery.routes.js';
 import { createEndpointRouter } from './routes/endpoint.routes.js';
 import { createEventRouter } from './routes/event.routes.js';
+import { createStreamRouter } from './routes/stream.routes.js';
 import { requireJson } from './middleware/requireJson.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -31,6 +32,7 @@ export function createApp(config: AppConfig): Express {
   app.use('/api/endpoints', createEndpointRouter(config));
   app.use('/api/events', createEventRouter(config));
   app.use('/api/deliveries', createDeliveryRouter(config));
+  app.use('/api/stream', createStreamRouter(config));
 
   app.use(notFound);
   app.use(errorHandler);
