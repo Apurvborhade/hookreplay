@@ -3,11 +3,13 @@ import DeliveryList from '../components/DeliveryList';
 import EventBody from '../components/EventBody';
 import ReplayForm from '../components/ReplayForm';
 import { useEvent } from '../hooks/useEvents';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { formatDateTime, formatSize } from '../utils/format';
 
 export default function EventDetailsPage() {
   const { id = '' } = useParams();
   const { data: event, error, isPending, isFetching, refetch } = useEvent(id);
+  usePageTitle(event ? `${event.method} webhook` : 'Webhook');
 
   if (isPending) return <p role="status">Loading webhook…</p>;
 

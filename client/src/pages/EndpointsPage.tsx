@@ -4,6 +4,7 @@ import EndpointStatus from '../components/EndpointStatus';
 import EndpointUrl from '../components/EndpointUrl';
 import HealthStatus from '../components/HealthStatus';
 import { useCreateEndpoint, useEndpoints } from '../hooks/useEndpoints';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const NAME_MAX_LENGTH = 100;
 
@@ -93,6 +94,7 @@ function EndpointList() {
 }
 
 export default function EndpointsPage() {
+  usePageTitle('Endpoints');
   return (
     <>
       <h1>Endpoints</h1>

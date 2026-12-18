@@ -6,6 +6,7 @@ import EventList from '../components/EventList';
 import ForwardingForm from '../components/ForwardingForm';
 import RenameForm from '../components/RenameForm';
 import { useDeleteEndpoint, useEndpoint, useUpdateEndpoint } from '../hooks/useEndpoints';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 function PauseButton({ endpoint }: { endpoint: Endpoint }) {
   const update = useUpdateEndpoint(endpoint.id);
@@ -61,6 +62,7 @@ function DeleteButton({ endpoint }: { endpoint: Endpoint }) {
 export default function EndpointDetailsPage() {
   const { id = '' } = useParams();
   const { data: endpoint, error, isPending, isFetching, refetch } = useEndpoint(id);
+  usePageTitle(endpoint?.name ?? 'Endpoint');
 
   if (isPending) return <p role="status">Loading endpoint…</p>;
 

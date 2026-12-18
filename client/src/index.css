@@ -412,3 +412,8 @@ button:disabled {
 .attempt-summary {
   margin: 0;
 }
+
+/* Focused by script after a page change; it is not a control, so it needs no ring. */
+main:focus {
+  outline: none;
+}
