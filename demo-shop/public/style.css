@@ -38,6 +38,44 @@ h2 {
   font-weight: 600;
 }
 
+#setup {
+  margin-bottom: 1.5rem;
+}
+
+summary {
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#setup ol {
+  margin: 0.75rem 0 0;
+  padding-left: 1.5rem;
+}
+
+#setup li + li {
+  margin-top: 0.5rem;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: inherit;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid #858b93;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+}
+
 .order {
   display: flex;
   align-items: center;

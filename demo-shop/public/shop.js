@@ -3,6 +3,15 @@ const byId = (id) => document.getElementById(id);
 
 let broken = false;
 
+// Kept for this tab only, because the URL contains the endpoint's secret token.
+const hookUrlInput = byId('hook-url');
+hookUrlInput.value = sessionStorage.getItem('hookUrl') ?? '';
+hookUrlInput.addEventListener('input', () => {
+  sessionStorage.setItem('hookUrl', hookUrlInput.value);
+});
+byId('setup').open = !hookUrlInput.value;
+byId('forward-url').textContent = `${location.origin}/webhook`;
+
 function setText(element, text) {
   // Writing the same text again would make screen readers repeat it on every check.
   if (element.textContent !== text) element.textContent = text;
@@ -17,6 +26,7 @@ function logItem({ at, attempt, result }) {
 
 function render(state) {
   broken = state.broken;
+  byId('hookreplay-link').href = state.hookReplayUrl;
   const status = byId('order-status');
   setText(status, state.order.status);
   status.classList.toggle('paid', state.order.status === 'PAID');
@@ -38,10 +48,16 @@ async function call(path, options) {
   return body;
 }
 
-async function act(path, done = '') {
+async function act(path, { body, done = '' } = {}) {
   setText(byId('message'), '');
   try {
-    render(await call(path, { method: 'POST' }));
+    render(
+      await call(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+      }),
+    );
     setText(byId('message'), done);
   } catch (err) {
     setText(byId('message'), err.message);
@@ -50,7 +66,10 @@ async function act(path, done = '') {
 
 byId('pay').addEventListener('click', async () => {
   byId('pay').disabled = true;
-  await act('/api/pay', 'Payment made. The webhook was sent to HookReplay.');
+  await act('/api/pay', {
+    body: { hookUrl: hookUrlInput.value },
+    done: 'Payment made. The webhook was sent to HookReplay.',
+  });
   byId('pay').disabled = false;
 });
 byId('toggle').addEventListener('click', () => act(broken ? '/api/fix' : '/api/break'));
