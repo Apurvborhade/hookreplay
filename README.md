@@ -1,32 +1,101 @@
-# HookReplay
+<p align="center">
+  <img src="client/public/favicon.svg" height="110" alt="HookReplay logo">
+</p>
+<h1 align="center">HookReplay</h1>
+<p align="center">
+  Capture webhooks, inspect them, and replay them until the receiving server accepts them.
+</p>
+<p align="center">
+  <a href="#getting-started">🚀 Getting started</a> |
+  <a href="#demo">🛒 Demo</a> |
+  <a href="#architecture">🏗️ Architecture</a> |
+  <a href="#testing">🧪 Testing</a> |
+  <a href="#ai-development-experience">🤖 AI experience</a>
+</p>
+<p align="center">
+  <a href="https://github.com/Apurvborhade/hookreplay/actions/workflows/ci.yml"><img src="https://github.com/Apurvborhade/hookreplay/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 24">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript, strict mode">
+  <img src="https://img.shields.io/badge/React-19-087EA4?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express 5">
+  <img src="https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?logo=mongodb&logoColor=white" alt="MongoDB with Mongoose 9">
+</p>
 
-**Capture webhooks, inspect them, and replay them until the receiving server accepts them.**
+<p align="center">
+  <img src="docs/screenshots/webhook.png" width="640" alt="A webhook that failed once and succeeded on the automatic retry">
+</p>
 
-When a customer pays, a company such as Razorpay tells the shop by sending an automatic HTTP request, called a webhook. If the shop's server is down at that moment, the customer has paid but the order still says "unpaid", and the developer often cannot see what was sent.
+## Table of contents
+
+<details>
+<summary>Expand contents</summary>
+
+- [About](#about)
+- [Features](#features)
+- [Demo](#demo)
+- [Technologies](#technologies)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Testing](#testing)
+- [Known limitations](#known-limitations)
+- [AI development experience](#ai-development-experience)
+
+</details>
+
+## About
+
+When a customer pays, a company such as Razorpay tells the shop by sending an automatic HTTP request, called a webhook.
+
+> If the shop's server is down at that moment, the customer has paid, but the order still says "unpaid".
+
+The developer often cannot see what was sent, and cannot test a fix without repeating the payment.
 
 HookReplay sits in between. It saves every webhook exactly as it arrived, forwards it to your server, and keeps trying if your server fails.
 
-![An order is unpaid while the shop is broken](docs/screenshots/shop-unpaid.png)
-![The same order is paid after HookReplay's automatic retry](docs/screenshots/shop-paid.png)
-
 ## Features
 
-- **Accounts:** register, log in and log out. Each user sees only their own data.
-- **Webhook URLs:** create as many as you need, and rename, pause or delete them.
-- **Exact capture:** any method and content type, saved byte for byte, so signatures stay valid.
-- **Inspection:** filter by method and date, and see the headers, query and body.
-- **Replay:** send a saved webhook again to any URL, and see each attempt and its response.
-- **Auto-forward:** send every new webhook to your server as it arrives.
-- **Automatic retries:** up to 5 attempts, waiting 5 seconds, 30 seconds, 2 minutes and 10 minutes.
-- **Crash recovery:** a delivery interrupted by a server crash is picked up again.
-- **Live updates:** new webhooks and results appear without refreshing.
-- **Demo shop:** a small shop you can break and fix, to see all of this work.
+- **Exact capture** – Any method and content type, saved byte for byte, so signatures stay valid
+- **Inspection** – Filter by method and date, and see the headers, query and body
+- **Replay** – Send a saved webhook again to any URL, and see each attempt and its response
+- **Auto-forward** – Send every new webhook to your server as it arrives
+- **Automatic retries** – Up to 5 attempts, waiting 5 seconds, 30 seconds, 2 minutes and 10 minutes
+- **Crash recovery** – A delivery interrupted by a server crash is picked up again
+- **Live updates** – New webhooks and results appear without refreshing
+- **Webhook URLs** – Create as many as you need, and rename, pause or delete them
+- **Private accounts** – Each user sees only their own data
+- **Safe targets** – Replays cannot reach private networks
 
-## Screenshots
+## Demo
 
-| Webhooks arriving at an endpoint                              | One webhook and its delivery attempts                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| ![A list of captured webhooks](docs/screenshots/endpoint.png) | ![A webhook that failed once and then succeeded](docs/screenshots/webhook.png) |
+The repository includes a small shop that you can break and fix.
+
+| 1. The shop is broken, so the paid order stays unpaid                            | 2. The shop is fixed, and the next retry marks it paid                        |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![Order 42 is unpaid while the shop is broken](docs/screenshots/shop-unpaid.png) | ![Order 42 is paid after the automatic retry](docs/screenshots/shop-paid.png) |
+
+```mermaid
+sequenceDiagram
+  participant P as Payment company
+  participant H as HookReplay
+  participant S as Shop
+  P->>H: Webhook: order 42 is paid
+  H->>H: Save the exact request
+  H-->>P: 200, received
+  H->>S: Attempt 1
+  S-->>H: 500, the shop is broken
+  Note over H: Wait 5 seconds
+  Note over S: The shop is fixed
+  H->>S: Attempt 2
+  S-->>H: 200, the order is paid
+```
+
+Every webhook that arrives is listed at once:
+
+<p align="center">
+  <img src="docs/screenshots/endpoint.png" width="640" alt="The list of webhooks captured by an endpoint">
+</p>
+
+To run it yourself, see [Try the demo](#try-the-demo).
 
 ## Technologies
 
@@ -65,6 +134,19 @@ demo-shop/   the shop used in the demo
 e2e/         browser tests
 ```
 
+### Life of a delivery
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> processing: the worker takes it
+  processing --> succeeded: 2xx
+  processing --> pending: may work later
+  processing --> failed: cannot work, or 5 attempts used
+  succeeded --> [*]
+  failed --> [*]
+```
+
 ### Main decisions
 
 | Decision                                | Reason                                                     | Trade-off                                       |
@@ -93,7 +175,9 @@ e2e/         browser tests
 - Login, registration, capture and replay have rate limits.
 - Webhook contents are shown as plain text, and are never logged.
 
-## Setup
+## Getting started
+
+### Install
 
 You need [Node.js 24](https://nodejs.org) or newer, and MongoDB: either [Docker](https://www.docker.com) or a [MongoDB Atlas](https://www.mongodb.com/atlas) database.
 
@@ -117,7 +201,7 @@ Then edit `.env`:
 
 `.env.example` explains every setting.
 
-## Run
+### Run
 
 Start the database, unless you use Atlas:
 
@@ -158,7 +242,7 @@ npm start
 
 Open <http://localhost:3000> in Chrome or Firefox. Safari does not keep secure cookies on a page without HTTPS, so logging in does not work there.
 
-## Tests
+## Testing
 
 | Command                                                     | Checks                                                                             |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
