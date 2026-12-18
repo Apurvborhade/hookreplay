@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { getHealth } from '../api/health.js';
+import { getHealth, type Health } from '../api/health';
+import type { ApiError } from '../api/client';
 
 export default function HealthStatus() {
-  const { data, error, isPending, isFetching, refetch } = useQuery({
+  const { data, error, isPending, isFetching, refetch } = useQuery<Health, ApiError | Error>({
     queryKey: ['health'],
     queryFn: getHealth,
     retry: false,

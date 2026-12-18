@@ -1,4 +1,4 @@
-import HealthStatus from './components/HealthStatus.jsx';
+import HealthStatus from './components/HealthStatus';
 
 export default function App() {
   return (
