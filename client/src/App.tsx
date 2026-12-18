@@ -1,11 +1,37 @@
-import HealthStatus from './components/HealthStatus';
+import { Navigate, Route, Routes } from 'react-router';
+import { GuestOnly, RequireAuth } from './components/RouteGuards';
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
 
 export default function App() {
   return (
-    <main className="page">
-      <h1>HookReplay</h1>
-      <p>Capture webhooks, inspect them, and replay them until they are accepted.</p>
-      <HealthStatus />
-    </main>
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <GuestOnly>
+            <LoginPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <GuestOnly>
+            <RegisterPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <HomePage />
+          </RequireAuth>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

@@ -15,6 +15,102 @@ body {
   padding: 1.5rem 1rem;
 }
 
+.auth-page {
+  max-width: 24rem;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 3px solid #1f5fbf;
+  outline-offset: 2px;
+}
+
+.button-primary {
+  border-color: #1f5fbf;
+  background: #1f5fbf;
+  color: #fff;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.field-error {
+  margin: 0;
+  color: #b3261e;
+}
+
+.form-error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #b3261e;
+  border-radius: 6px;
+  background: #fdf2f2;
+  color: #7a1a14;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.topbar h1 {
+  margin: 0;
+}
+
+.topbar-user {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
 .health {
   padding: 0.75rem 1rem;
   border: 1px solid #ccc;
