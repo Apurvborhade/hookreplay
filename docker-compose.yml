@@ -1,0 +1,11 @@
+# A local MongoDB for development: docker compose up -d
+services:
+  mongodb:
+    image: mongo:8
+    ports:
+      - '127.0.0.1:27017:27017' # this computer only, because it has no password
+    volumes:
+      - mongodb-data:/data/db
+
+volumes:
+  mongodb-data:
