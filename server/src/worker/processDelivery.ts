@@ -3,6 +3,7 @@ import type { HydratedDocument } from 'mongoose';
 import { DELIVERY_LOCK_MS, MAX_DELIVERY_ATTEMPTS, TARGET_TIMEOUT_MS } from '../config/constants.js';
 import { Delivery, type DeliveryFields } from '../models/delivery.model.js';
 import { Event, type EventFields } from '../models/event.model.js';
+import { publishDelivery } from '../services/liveUpdates.service.js';
 import { sendToTarget, type TargetResult } from '../services/targetRequest.service.js';
 import { buildReplayHeaders } from '../utils/replayHeaders.js';
 import { withOriginalQuery } from '../utils/targetUrl.js';
@@ -80,6 +81,7 @@ export async function processDelivery(
   delivery: ClaimedDelivery,
   options: ProcessOptions,
 ): Promise<void> {
+  publishDelivery(delivery); // it is now being sent
   const startedAt = new Date();
   const start = performance.now();
 
@@ -103,7 +105,7 @@ export async function processDelivery(
     outcome === 'retry' ? new Date(Date.now() + retryDelayMs(delivery.attemptCount)) : null;
 
   // Matching lockId means this worker still owns the delivery.
-  await Delivery.updateOne(
+  const { modifiedCount } = await Delivery.updateOne(
     { _id: delivery._id, status: 'processing', lockId: delivery.lockId },
     {
       $set: {
@@ -115,4 +117,5 @@ export async function processDelivery(
       $push: { attempts: attempt },
     },
   );
+  if (modifiedCount > 0) publishDelivery(delivery);
 }

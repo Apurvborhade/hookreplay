@@ -1,9 +1,11 @@
 import { Link, Outlet } from 'react-router';
 import { useCurrentUser, useLogout } from '../hooks/useAuth';
+import { useLiveUpdates } from '../hooks/useLiveUpdates';
 
 export default function AppLayout() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
+  useLiveUpdates();
 
   return (
     <div className="page">

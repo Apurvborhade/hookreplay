@@ -6,6 +6,7 @@ import type { HeaderEntry } from '../utils/headers.js';
 import { logger } from '../utils/logger.js';
 import { wasSentByHookReplay } from '../utils/replayHeaders.js';
 import { queueDelivery } from './delivery.service.js';
+import { publish } from './liveUpdates.service.js';
 
 export type CapturedRequest = {
   method: string;
@@ -35,6 +36,11 @@ export async function captureEvent(token: string, captured: CapturedRequest): Pr
       size: captured.body.length,
       receivedAt,
       expiresAt: new Date(receivedAt.getTime() + EVENT_TTL_MS),
+    });
+    publish(endpoint.userId.toString(), {
+      type: 'event.created',
+      endpointId: endpoint._id.toString(),
+      eventId: event.id,
     });
     // Forwarding a webhook that HookReplay sent could go round in circles forever, for example
     // when an endpoint's forward URL is its own webhook URL.

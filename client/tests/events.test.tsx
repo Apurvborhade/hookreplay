@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
+import { stream } from './helpers/eventSource';
 import { nextPollMs } from '../src/hooks/useDeliveries';
 import type { Delivery } from '../src/api/deliveries';
 import type { EventPage, EventSummary, WebhookEvent } from '../src/api/events';
@@ -267,7 +268,8 @@ describe('replay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
 
     expect(await screen.findByText('Waiting')).toBeTruthy();
-    expect(await screen.findByText('Succeeded', {}, { timeout: 3000 })).toBeTruthy();
+    stream().send({ type: 'delivery.updated', eventId: 'v1' });
+    expect(await screen.findByText('Succeeded')).toBeTruthy();
     expect(screen.getByText(/Attempt 1: status 200 \(12 ms\)/)).toBeTruthy();
     expect(screen.getByText('<b>ok</b>')).toBeTruthy(); // the response is text, not HTML
     expect(replayCalls).toEqual([{ targetUrl: 'https://shop.test/hook' }]);
@@ -335,16 +337,12 @@ describe('replay', () => {
     expect(screen.getAllByText(/interrupted/)).toHaveLength(1);
   });
 
-  it('checks often while sending, rarely during a long wait, and never when finished', () => {
-    const now = Date.parse('2026-12-18T10:00:00.000Z');
-    const due = (ms: number) => delivery({ nextAttemptAt: new Date(now + ms).toISOString() });
-    expect(nextPollMs([], now)).toBe(false);
-    expect(nextPollMs([delivery({ status: 'succeeded' })], now)).toBe(false);
-    expect(nextPollMs([delivery({ status: 'processing' })], now)).toBe(1000);
-    expect(nextPollMs([due(-5000)], now)).toBe(1000);
-    expect(nextPollMs([due(4000)], now)).toBe(4000);
-    expect(nextPollMs([due(600_000)], now)).toBe(10_000);
-    expect(nextPollMs([due(600_000), due(4000)], now)).toBe(4000);
+  it('keeps checking slowly until everything is finished', () => {
+    const done = delivery({ status: 'succeeded' });
+    expect(nextPollMs([])).toBe(false);
+    expect(nextPollMs([done, delivery({ status: 'failed' })])).toBe(false);
+    expect(nextPollMs([done, delivery({ status: 'processing' })])).toBe(10_000);
+    expect(nextPollMs([done, delivery({ status: 'pending' })])).toBe(10_000);
   });
 
   it('shows an error from the server', async () => {

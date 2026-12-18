@@ -3,6 +3,7 @@ import { Delivery, type DeliveryDocument, type DeliveryFields } from '../models/
 import { Event } from '../models/event.model.js';
 import type { ReplayInput } from '../schemas/delivery.schemas.js';
 import { AppError } from '../utils/AppError.js';
+import { publishDelivery } from './liveUpdates.service.js';
 
 export type PublicAttempt = {
   number: number;
@@ -62,11 +63,13 @@ type NewDelivery = Pick<
 /** Queues a delivery that is due now. */
 export async function queueDelivery(delivery: NewDelivery): Promise<DeliveryDocument> {
   const now = Date.now();
-  return Delivery.create({
+  const queued = await Delivery.create({
     ...delivery,
     nextAttemptAt: new Date(now),
     expiresAt: new Date(now + DELIVERY_TTL_MS),
   });
+  publishDelivery(queued);
+  return queued;
 }
 
 /** Queues a replay. The worker sends it, so a slow target never holds up this request. */
