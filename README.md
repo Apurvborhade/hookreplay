@@ -181,38 +181,64 @@ The server tests use a real MongoDB process, which is downloaded on the first ru
 
 ## AI development experience
 
-I used Code0 in VS Code for the first three stages: project setup, accounts and endpoints. I gave it a written specification, asked for a plan before any code, and approved each plan before it started. Its task records are in [`.code0/tasks`](.code0/tasks).
+I used Code0 in VS Code for the first three stages: project setup, accounts and endpoints. I gave it a written specification, asked for a plan before any code, and approved each plan before it started. Then the Code0 organisation reached its monthly limit, so I built the rest with another AI assistant. That assistant also reviewed Code0's first two stages.
 
-After that, the Code0 organisation reached its monthly limit. I built the rest with another AI assistant, which had also reviewed Code0's work on the first two stages. The activities below cover only Code0.
+Code0 was quick and followed the specification closely. The main lesson was that **passing tests didn't mean the app worked**, so I ran it myself and sent problems back with a request for a failing test before the fix.
 
-Code0 followed a detailed specification closely. Its tests were less reliable: one imitated the wrong database error, so it passed while the real bug remained. After that, I asked for a failing test before each fix.
+![Code0 in VS Code: the approved setup plan, the commands it may run, and its four tasks](docs/screenshots/code0-plan.png)
 
 ### 1. Planning and setup
 
-I asked Code0 to read the specification, list its risks and contradictions, and then build only the project setup. It created the workspaces, a health check, a page that shows it, and CI. Afterwards it converted the JavaScript to TypeScript.
+- **How it helped:** Code0 listed the risks and contradictions in my specification, then built the workspaces, health check, first page and CI. It later converted the code to TypeScript.
+- **What was checked:** I limited the plan to setup only. The checks were then run again from a fresh clone.
+- **Outcome:** a working base, plus the problems in activity 2. Commits [`dc76a8b`](https://github.com/Apurvborhade/hookreplay/commit/dc76a8b), [`7d105ea`](https://github.com/Apurvborhade/hookreplay/commit/7d105ea), [`e20b547`](https://github.com/Apurvborhade/hookreplay/commit/e20b547).
 
-Running the checks from a fresh clone led to the next activity. Commits: [`dc76a8b`](https://github.com/Apurvborhade/hookreplay/commit/dc76a8b), [`7d105ea`](https://github.com/Apurvborhade/hookreplay/commit/7d105ea), [`e20b547`](https://github.com/Apurvborhade/hookreplay/commit/e20b547).
+### 2. Wrong status codes and vulnerable packages
 
-### 2. Error handling and vulnerable packages
+- **What was wrong:** the server answered 500 instead of 503 before its first database connection. A test covered this, but it imitated the wrong error, so it passed anyway. A malformed URL also gave 500 instead of 400, and `npm audit` found 7 vulnerabilities, 6 of them critical.
+- **How it helped:** Code0 wrote tests that failed for the right reason, fixed both errors and upgraded the packages.
+- **Outcome:** the tests fail if the fixes are removed, and `npm audit` reports 0 vulnerabilities. Commit [`853d1aa`](https://github.com/Apurvborhade/hookreplay/commit/853d1aa).
 
-The other assistant's review found two wrong status codes: 500 instead of 503 before the first database connection, and 500 instead of 400 for a malformed URL. `npm audit` also listed 7 vulnerabilities, 6 of them critical. I asked Code0 for failing tests first, then the fixes and package upgrades.
+### 3. Accounts, and a bug the tests missed
 
-The new tests fail when the fixes are removed, and `npm audit` now reports none. Commit: [`853d1aa`](https://github.com/Apurvborhade/hookreplay/commit/853d1aa).
+- **How it helped:** Code0 built registration, login and logout, and its tests passed.
+- **What was wrong:** when I started the real app, it couldn't use the database. The log told me to check my Atlas settings, but the error next to it pointed at the code:
 
-### 3. Accounts and login
+  ```text
+  Cannot read properties of undefined (reading 'createCollection')
+  Could not connect to MongoDB. Check MONGODB_URI and Atlas Network Access, then restart.
+  ```
 
-Code0 built registration, login and logout, with the user model, login cookie and screens.
+  Mongoose was creating collections before it had connected. The tests loaded files in a different order, so they never saw it.
 
-Five simultaneous sign-ups with one email produced one account and four 409 responses. Forged, expired and unsigned tokens were rejected. Login took the same time for an unknown email as for a wrong password. [Pull request 1](https://github.com/Apurvborhade/hookreplay/pull/1).
+- **Outcome:** I sent Code0 the error. It now creates indexes only after connecting, reports the two failures separately, and has a test that loads files in the same order as the server. Commit [`592a2cb`](https://github.com/Apurvborhade/hookreplay/commit/592a2cb), [pull request 1](https://github.com/Apurvborhade/hookreplay/pull/1).
 
-### 4. Security settings
+### 4. Security settings, tests first
 
-The other assistant's review found four problems. The server accepted the example `JWT_SECRET`, mistyped sign-ups used up the registration limit, an unsupported charset returned a 500, and everyone behind a proxy shared one rate limit. Code0 wrote a failing test for each, then fixed them.
+- **What was wrong:** the review found four problems. The server accepted the example `JWT_SECRET`, mistyped sign-ups used up the registration limit, an unsupported charset gave a 500, and everyone behind a proxy shared one login limit.
+- **How it helped:** Code0 wrote the failing tests and stopped, so I could run them before any fix. 11 of 56 failed, including this one for the shared limit:
 
-The tests fail against the old code and pass with the fixes. Commit: [`52d7026`](https://github.com/Apurvborhade/hookreplay/commit/52d7026), [pull request 2](https://github.com/Apurvborhade/hookreplay/pull/2).
+  ![The test expects a second client to get 400, but it gets 429. 11 tests fail and 45 pass.](docs/screenshots/code0-failing-tests.png)
+
+- **Outcome:** all of them pass with the fixes. Commit [`52d7026`](https://github.com/Apurvborhade/hookreplay/commit/52d7026), [pull request 2](https://github.com/Apurvborhade/hookreplay/pull/2).
 
 ### 5. Endpoints
 
-Code0 built the API and screens to create, rename, pause and delete endpoints, each with a random secret token.
+- **How it helped:** Code0 built the API and screens to create, rename, pause and delete endpoints, each with a random secret token.
+- **What was checked:** tests confirm that one user can't read, change or delete another user's endpoint.
+- **Outcome:** merged in [pull request 3](https://github.com/Apurvborhade/hookreplay/pull/3).
 
-Tests confirm that one user can't read, change or delete another user's endpoint. [Pull request 3](https://github.com/Apurvborhade/hookreplay/pull/3).
+<details>
+<summary>More screenshots</summary>
+
+**Activity 2:** `npm audit` before the upgrades
+
+![npm audit reports 7 vulnerabilities, 6 of them critical](docs/screenshots/code0-audit.png)
+
+**Activity 3:** Code0's summary of the fix
+
+![Code0 explains that indexes are now created only after the connection is up, with a new test that failed before the fix](docs/screenshots/code0-index-fix.png)
+
+</details>
+
+Code0's own task records are in [`.code0/tasks`](.code0/tasks).
