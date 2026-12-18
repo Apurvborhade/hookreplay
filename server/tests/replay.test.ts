@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import '../src/config/db.js';
@@ -10,12 +10,16 @@ import { Event } from '../src/models/event.model.js';
 import { createSessionToken } from '../src/services/session.service.js';
 import { generateEndpointToken } from '../src/utils/token.js';
 import { startDeliveryWorker } from '../src/worker/deliveryWorker.js';
-import { claimNextDelivery, processDelivery } from '../src/worker/processDelivery.js';
+import {
+  claimNextDelivery,
+  failAbandonedDeliveries,
+  processDelivery,
+} from '../src/worker/processDelivery.js';
 import { createTestApp, TEST_SECRET } from './helpers/app.js';
 import { startTestDb, stopTestDb } from './helpers/db.js';
 import { startTarget, type Target } from './helpers/target.js';
 
-const app = createTestApp();
+let app = createTestApp();
 const ownerId = new mongoose.Types.ObjectId();
 const stranger = new mongoose.Types.ObjectId();
 const LOCAL = { allowPrivateTargets: true };
@@ -56,6 +60,9 @@ async function runNext(options = LOCAL) {
 }
 
 beforeAll(startTestDb);
+beforeEach(() => {
+  app = createTestApp(); // a fresh replay limit, so tests cannot use up each other's
+});
 afterEach(async () => {
   await target?.close();
   target = undefined;
@@ -200,12 +207,12 @@ describe('sending', () => {
     expect(target.received[0]!.headers['content-length']).toBe('0');
   });
 
-  it.each([302, 404, 500])('marks a %i reply as failed and keeps the status', async (status) => {
+  it.each([302, 404])('marks a %i reply as failed without retrying', async (status) => {
     target = await startTarget((res) => void res.writeHead(status).end('no'));
     const { eventId } = await capture();
     await replay(eventId, target.url);
     const delivery = await runNext();
-    expect(delivery.status).toBe('failed');
+    expect(delivery).toMatchObject({ status: 'failed', nextAttemptAt: null });
     expect(delivery.attempts[0]).toMatchObject({ statusCode: status, responsePreview: 'no' });
   });
 
@@ -243,7 +250,123 @@ describe('sending', () => {
   });
 });
 
+describe('retrying', () => {
+  /** Skips the wait before the next attempt. */
+  const makeDue = () => Delivery.updateMany({}, { nextAttemptAt: new Date() });
+
+  it('retries a 500 after about 5 seconds with the same delivery ID, then succeeds', async () => {
+    let up = false;
+    target = await startTarget((res) => void res.writeHead(up ? 200 : 500).end());
+    const { eventId } = await capture();
+    const { id } = (await replay(eventId, target.url)).body.delivery;
+
+    const before = Date.now();
+    const waiting = await runNext();
+    expect(waiting).toMatchObject({ status: 'pending', lockId: null, lockedUntil: null });
+    const delay = waiting.nextAttemptAt!.getTime() - before;
+    expect(delay).toBeGreaterThanOrEqual(5_000);
+    expect(delay).toBeLessThan(7_000);
+    expect(await claimNextDelivery()).toBeNull(); // not early
+
+    up = true;
+    await makeDue();
+    const done = await runNext();
+    expect(done).toMatchObject({ status: 'succeeded', nextAttemptAt: null });
+    expect(done.attempts.map((a) => [a.number, a.statusCode])).toEqual([
+      [1, 500],
+      [2, 200],
+    ]);
+    expect(target.received.map((r) => r.headers['x-hookreplay-delivery-id'])).toEqual([id, id]);
+    expect(target.received.map((r) => r.headers['x-hookreplay-attempt'])).toEqual(['1', '2']);
+  });
+
+  it('gives up after 5 attempts', async () => {
+    target = await startTarget((res) => void res.writeHead(503).end());
+    const { eventId } = await capture();
+    await replay(eventId, target.url);
+
+    const statuses = [];
+    for (let i = 0; i < 5; i++) {
+      await makeDue();
+      statuses.push((await runNext()).status);
+    }
+    expect(statuses).toEqual(['pending', 'pending', 'pending', 'pending', 'failed']);
+    await Delivery.updateMany({}, { nextAttemptAt: new Date() });
+    expect(await claimNextDelivery()).toBeNull();
+    expect(target.received).toHaveLength(5);
+  });
+});
+
+describe('crash recovery', () => {
+  const LOCK_MS = 30_000;
+
+  /** A delivery whose worker claimed it and then disappeared. */
+  async function abandon(attemptCount = 1) {
+    const { eventId } = await capture();
+    await replay(eventId, target?.url ?? 'https://shop.test');
+    const claimed = (await claimNextDelivery())!;
+    await Delivery.updateOne({ _id: claimed._id }, { attemptCount });
+    return claimed;
+  }
+
+  it('takes an abandoned delivery again only after its lock runs out', async () => {
+    target = await startTarget();
+    const first = await abandon();
+    expect(await claimNextDelivery()).toBeNull();
+
+    const later = new Date(Date.now() + LOCK_MS + 1000);
+    const second = (await claimNextDelivery(later))!;
+    expect(second).toMatchObject({ id: first.id, attemptCount: 2 });
+    expect(second.lockId).not.toBe(first.lockId);
+
+    // The first worker was only slow: its late result must not replace the new one.
+    await processDelivery(second, LOCAL);
+    await processDelivery(first, LOCAL);
+    const saved = (await Delivery.findById(first._id))!;
+    expect(saved.status).toBe('succeeded');
+    expect(saved.attempts.map((a) => a.number)).toEqual([2]);
+  });
+
+  it('fails a delivery abandoned on its last attempt', async () => {
+    const delivery = await abandon(5);
+    const later = new Date(Date.now() + LOCK_MS + 1000);
+    expect(await claimNextDelivery(later)).toBeNull();
+
+    await failAbandonedDeliveries(); // still locked: its worker may be running
+    expect(await Delivery.findById(delivery._id)).toMatchObject({ status: 'processing' });
+    await failAbandonedDeliveries(later);
+    expect(await Delivery.findById(delivery._id)).toMatchObject({ status: 'failed', lockId: null });
+  });
+
+  it('leaves abandoned deliveries with attempts left for the next claim', async () => {
+    const delivery = await abandon(4);
+    const later = new Date(Date.now() + LOCK_MS + 1000);
+    await failAbandonedDeliveries(later);
+    expect((await claimNextDelivery(later))?.id).toBe(delivery.id);
+  });
+});
+
 describe('worker', () => {
+  it('recovers abandoned deliveries by itself', async () => {
+    target = await startTarget();
+    const { eventId } = await capture();
+    await replay(eventId, target.url);
+    await replay(eventId, target.url);
+    const expired = { lockedUntil: new Date(Date.now() - 1) };
+    const one = await claimNextDelivery();
+    const two = await claimNextDelivery();
+    await Delivery.updateOne({ _id: one!._id }, expired);
+    await Delivery.updateOne({ _id: two!._id }, { ...expired, attemptCount: 5 });
+
+    const worker = startDeliveryWorker(LOCAL);
+    await vi.waitFor(async () => {
+      expect((await Delivery.findById(one!._id))!.status).toBe('succeeded');
+      expect((await Delivery.findById(two!._id))!.status).toBe('failed');
+    });
+    await worker.stop();
+    expect(target.received).toHaveLength(1);
+  });
+
   it('sends queued deliveries and finishes the one in progress when stopped', async () => {
     let release = () => {};
     target = await startTarget((res) => {

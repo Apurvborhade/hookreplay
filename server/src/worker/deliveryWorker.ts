@@ -1,7 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { WORKER_CONCURRENCY, WORKER_POLL_MS } from '../config/constants.js';
 import { logger } from '../utils/logger.js';
-import { claimNextDelivery, processDelivery, type ProcessOptions } from './processDelivery.js';
+import {
+  claimNextDelivery,
+  failAbandonedDeliveries,
+  processDelivery,
+  type ProcessOptions,
+} from './processDelivery.js';
 
 export type DeliveryWorker = {
   /** Stops taking deliveries and waits for the ones being sent. */
@@ -37,6 +42,7 @@ export function startDeliveryWorker(options: ProcessOptions): DeliveryWorker {
   async function loop(): Promise<void> {
     while (!stopping.signal.aborted) {
       try {
+        await failAbandonedDeliveries();
         await startDueDeliveries();
         claimFailing = false;
       } catch (err) {

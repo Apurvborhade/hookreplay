@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
+import { nextPollMs } from '../src/hooks/useDeliveries';
 import type { Delivery } from '../src/api/deliveries';
 import type { EventPage, EventSummary, WebhookEvent } from '../src/api/events';
 
@@ -294,6 +295,47 @@ describe('replay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
     expect(await screen.findByText(message)).toBeTruthy();
     expect(replayCalls).toEqual([]);
+  });
+
+  it('shows each attempt and when the next one is due', async () => {
+    const nextAttemptAt = '2026-12-18T10:00:30.000Z';
+    const retrying = delivery({
+      attemptCount: 2,
+      nextAttemptAt,
+      attempts: [
+        { ...attempt, statusCode: 500 },
+        { ...attempt, number: 2, statusCode: 503 },
+      ],
+    });
+    fakeApi({ event: details(), deliveries: [[retrying]] });
+    renderApp('/events/v1');
+    expect(await screen.findByText('Retrying')).toBeTruthy();
+    expect(screen.getByText(/Attempt 1: status 500/)).toBeTruthy();
+    expect(screen.getByText(/Attempt 2: status 503/)).toBeTruthy();
+    const note = screen.getByText(/Attempt 3 of 5 is due at/);
+    expect(note.querySelector('time')!.getAttribute('dateTime')).toBe(nextAttemptAt);
+    expect(screen.queryByText(/interrupted/)).toBeNull();
+  });
+
+  it('says when a crash interrupted an attempt, but not while one is being sent', async () => {
+    const crashed = delivery({ id: 'a', status: 'failed', attemptCount: 5, attempts: [attempt] });
+    const sending = delivery({ id: 'b', status: 'processing', attemptCount: 1 });
+    fakeApi({ event: details(), deliveries: [[crashed, sending]] });
+    renderApp('/events/v1');
+    expect(await screen.findByText(/4 attempts were interrupted/)).toBeTruthy();
+    expect(screen.getAllByText(/interrupted/)).toHaveLength(1);
+  });
+
+  it('checks often while sending, rarely during a long wait, and never when finished', () => {
+    const now = Date.parse('2026-12-18T10:00:00.000Z');
+    const due = (ms: number) => delivery({ nextAttemptAt: new Date(now + ms).toISOString() });
+    expect(nextPollMs([], now)).toBe(false);
+    expect(nextPollMs([delivery({ status: 'succeeded' })], now)).toBe(false);
+    expect(nextPollMs([delivery({ status: 'processing' })], now)).toBe(1000);
+    expect(nextPollMs([due(-5000)], now)).toBe(1000);
+    expect(nextPollMs([due(4000)], now)).toBe(4000);
+    expect(nextPollMs([due(600_000)], now)).toBe(10_000);
+    expect(nextPollMs([due(600_000), due(4000)], now)).toBe(4000);
   });
 
   it('shows an error from the server', async () => {
