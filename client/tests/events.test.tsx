@@ -87,6 +87,7 @@ function fakeApi({ endpoint, list, event, deliveries = [[]], replay }: Options) 
       if (url.pathname === '/api/auth/me') {
         return json(200, { user: { id: 'u1', email: 'dev@example.com', createdAt: '' } });
       }
+      if (url.pathname === '/api/auth/logout') return new Response(null, { status: 204 });
       if (url.pathname === '/api/endpoints/e1') {
         return json(200, { endpoint: { ...ENDPOINT, ...endpoint } });
       }
@@ -205,6 +206,14 @@ describe('event list', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/Could not load webhooks/);
     expect(screen.getByRole('link', { name: /POST/ })).toBeTruthy();
   });
+});
+
+it('leaves the page at once after logging out', async () => {
+  fakeApi({ event: details() });
+  renderApp('/events/v1');
+  fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeTruthy();
+  expect(screen.queryByText('POST webhook')).toBeNull();
 });
 
 describe('event details', () => {
