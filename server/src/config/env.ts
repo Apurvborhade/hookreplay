@@ -1,3 +1,5 @@
+// Note on imports: with "module": "NodeNext", TypeScript requires the path of
+// the COMPILED file, so .ts files are imported with a .js extension.
 import { z } from 'zod';
 import { DEFAULT_PORT } from './constants.js';
 
@@ -10,12 +12,14 @@ const envSchema = z.object({
     .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
 });
 
+export type Env = z.infer<typeof envSchema>;
+
 /**
  * Validates environment variables and returns them typed and defaulted.
  * Throws one error listing every problem, so the developer can fix them all at once.
  * Takes the source as an argument so tests do not have to touch process.env.
  */
-export function loadEnv(source = process.env) {
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
   const result = envSchema.safeParse(source);
   if (!result.success) {
     const problems = result.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`);

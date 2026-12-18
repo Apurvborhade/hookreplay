@@ -35,7 +35,7 @@ describe('loadEnv', () => {
     try {
       loadEnv({ NODE_ENV: 'staging', PORT: 'abc' });
     } catch (err) {
-      message = err.message;
+      message = err instanceof Error ? err.message : '';
     }
     expect(message).toMatch(/NODE_ENV/);
     expect(message).toMatch(/PORT/);

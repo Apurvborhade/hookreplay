@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { API_JSON_LIMIT } from './config/constants.js';
 import healthRoutes from './routes/health.routes.js';
@@ -9,7 +9,7 @@ import { errorHandler } from './middleware/errorHandler.js';
  * Builds the Express app without starting it, so tests can call it directly
  * through Supertest.
  */
-export function createApp() {
+export function createApp(): Express {
   const app = express();
 
   app.use(helmet());

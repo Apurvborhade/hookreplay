@@ -1,6 +1,6 @@
-import pino from 'pino';
+import { pino } from 'pino';
 
-// The logger is created on import, before env.js runs, so it reads NODE_ENV
+// The logger is created on import, before env.ts runs, so it reads NODE_ENV
 // directly. Tests run silently.
 export const logger = pino({
   level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',

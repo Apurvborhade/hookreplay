@@ -1,0 +1,12 @@
+{
+  // Type-checks everything in the server workspace, tests included. Emits nothing;
+  // tsconfig.build.json does the real build.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
+}
