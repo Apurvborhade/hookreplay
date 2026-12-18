@@ -1,6 +1,8 @@
 import { loadEnv, type Env } from './config/env.js';
+import { appConfigFromEnv } from './config/appConfig.js';
 import { connectDb, disconnectDb } from './config/db.js';
 import { SHUTDOWN_GRACE_MS } from './config/constants.js';
+import { User } from './models/user.model.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
 
@@ -18,6 +20,8 @@ const env = readEnvOrExit();
 
 try {
   await connectDb(env.MONGODB_URI);
+  // The unique email index must exist before the first sign-up, or duplicates could slip in.
+  await User.init();
   logger.info('Connected to MongoDB');
 } catch (err) {
   // Keep serving so /api/health can report it. Mongoose does not retry a failed first connect.
@@ -27,7 +31,7 @@ try {
   );
 }
 
-const server = createApp().listen(env.PORT, () => {
+const server = createApp(appConfigFromEnv(env)).listen(env.PORT, () => {
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'Server listening');
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import express from 'express';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { createTestApp } from './helpers/app.js';
 import { AppError } from '../src/utils/AppError.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 
@@ -27,7 +27,7 @@ function appThatThrows() {
 
 describe('error handling', () => {
   it('returns 404 in the standard shape for an unknown route', async () => {
-    const res = await request(createApp()).get('/api/does-not-exist');
+    const res = await request(createTestApp()).get('/api/does-not-exist');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
   });
@@ -57,7 +57,7 @@ describe('error handling', () => {
   });
 
   it('returns 400 for malformed JSON on /api routes', async () => {
-    const res = await request(createApp())
+    const res = await request(createTestApp())
       .post('/api/health')
       .set('Content-Type', 'application/json')
       .send('{"broken":');
