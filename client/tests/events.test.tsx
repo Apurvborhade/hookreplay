@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import App from '../src/App';
+import type { Delivery } from '../src/api/deliveries';
 import type { EventPage, EventSummary, WebhookEvent } from '../src/api/events';
 
 const ENDPOINT = {
@@ -37,14 +38,41 @@ const details = (overrides: Partial<WebhookEvent> = {}): WebhookEvent => ({
   ...overrides,
 });
 
+const delivery = (overrides: Partial<Delivery> = {}): Delivery => ({
+  id: 'd1',
+  eventId: 'v1',
+  targetUrl: 'https://shop.test/hook',
+  trigger: 'manual',
+  status: 'pending',
+  attemptCount: 0,
+  nextAttemptAt: '2026-12-18T10:00:00.000Z',
+  attempts: [],
+  createdAt: '2026-12-18T10:00:00.000Z',
+  ...overrides,
+});
+
+const attempt = {
+  number: 1,
+  startedAt: '2026-12-18T10:00:00.000Z',
+  durationMs: 12,
+  statusCode: 200,
+  error: null,
+  responsePreview: null,
+};
+
 type Options = {
   endpoint?: Partial<typeof ENDPOINT>;
   list?: (params: URLSearchParams) => EventPage | 'error';
   event?: WebhookEvent;
+  /** Returned one per request; the last one repeats. */
+  deliveries?: Delivery[][];
+  replay?: () => Response;
 };
 
-function fakeApi({ endpoint, list, event }: Options) {
+function fakeApi({ endpoint, list, event, deliveries = [[]], replay }: Options) {
   const listCalls: URLSearchParams[] = [];
+  const replayCalls: unknown[] = [];
+  let deliveryCall = 0;
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const error = (status: number, message: string) =>
@@ -52,7 +80,7 @@ function fakeApi({ endpoint, list, event }: Options) {
 
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), 'http://app.test');
       if (url.pathname === '/api/auth/me') {
         return json(200, { user: { id: 'u1', email: 'dev@example.com', createdAt: '' } });
@@ -65,11 +93,18 @@ function fakeApi({ endpoint, list, event }: Options) {
         const page = list?.(url.searchParams) ?? { items: [], nextCursor: null };
         return page === 'error' ? error(503, 'Service temporarily unavailable') : json(200, page);
       }
+      if (event && url.pathname === `/api/events/${event.id}/deliveries`) {
+        return json(200, { items: deliveries[Math.min(deliveryCall++, deliveries.length - 1)] });
+      }
+      if (event && url.pathname === `/api/events/${event.id}/replay`) {
+        replayCalls.push(JSON.parse(String(init?.body)));
+        return replay?.() ?? json(202, { delivery: delivery() });
+      }
       if (event && url.pathname === `/api/events/${event.id}`) return json(200, { event });
       return error(404, 'Event not found');
     }),
   );
-  return { listCalls };
+  return { listCalls, replayCalls };
 }
 
 function renderApp(path: string) {
@@ -212,5 +247,66 @@ describe('event details', () => {
     fakeApi({});
     renderApp('/events/gone');
     expect(await screen.findByRole('heading', { name: 'Webhook not found' })).toBeTruthy();
+  });
+});
+
+describe('replay', () => {
+  it('sends the replay and shows the result when it arrives', async () => {
+    const done = delivery({
+      status: 'succeeded',
+      attempts: [{ ...attempt, responsePreview: '<b>ok</b>' }],
+    });
+    const { replayCalls } = fakeApi({ event: details(), deliveries: [[], [delivery()], [done]] });
+    renderApp('/events/v1');
+    expect(await screen.findByText('Not replayed yet.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Target URL'), {
+      target: { value: ' https://shop.test/hook ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+
+    expect(await screen.findByText('Waiting')).toBeTruthy();
+    expect(await screen.findByText('Succeeded', {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText(/Attempt 1: status 200 \(12 ms\)/)).toBeTruthy();
+    expect(screen.getByText('<b>ok</b>')).toBeTruthy(); // the response is text, not HTML
+    expect(replayCalls).toEqual([{ targetUrl: 'https://shop.test/hook' }]);
+  });
+
+  it('shows why a replay failed', async () => {
+    const failed = delivery({
+      status: 'failed',
+      attempts: [{ ...attempt, statusCode: null, error: 'The target refused the connection' }],
+    });
+    fakeApi({ event: details(), deliveries: [[failed]] });
+    renderApp('/events/v1');
+    expect(await screen.findByText('Failed')).toBeTruthy();
+    expect(screen.getByText(/Attempt 1: The target refused the connection/)).toBeTruthy();
+  });
+
+  it.each([
+    ['', 'Enter the URL to send this webhook to.'],
+    ['shop.test', 'Enter a full URL starting with http:// or https://.'],
+    ['ftp://shop.test', 'Only http:// and https:// URLs are allowed.'],
+  ])('does not send for the target "%s"', async (value, message) => {
+    const { replayCalls } = fakeApi({ event: details() });
+    renderApp('/events/v1');
+    fireEvent.change(await screen.findByLabelText('Target URL'), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(replayCalls).toEqual([]);
+  });
+
+  it('shows an error from the server', async () => {
+    const replay = () =>
+      new Response(JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Too many' } }), {
+        status: 429,
+      });
+    fakeApi({ event: details(), replay });
+    renderApp('/events/v1');
+    fireEvent.change(await screen.findByLabelText('Target URL'), {
+      target: { value: 'https://shop.test' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many');
   });
 });

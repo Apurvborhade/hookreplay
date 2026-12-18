@@ -237,13 +237,16 @@ button:disabled {
   font-weight: 600;
 }
 
-.status--active {
+.status--active,
+.status--succeeded {
   border-color: #1a7f37;
   background: #f0f8f2;
   color: #135c28;
 }
 
-.status--paused {
+.status--paused,
+.status--pending,
+.status--processing {
   border-color: #8a6100;
   background: #fff8e6;
   color: #6b4b00;
@@ -392,4 +395,20 @@ button:disabled {
 
 .headers-table th:first-child {
   width: 35%;
+}
+
+.status--failed {
+  border-color: #b3261e;
+  background: #fdf2f2;
+  color: #7a1a14;
+}
+
+.delivery-target {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.attempt-summary {
+  margin: 0;
 }
