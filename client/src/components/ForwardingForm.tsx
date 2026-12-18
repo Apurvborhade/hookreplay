@@ -1,24 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { Endpoint } from '../api/endpoints';
 import { useUpdateEndpoint } from '../hooks/useEndpoints';
+import { targetUrlError } from '../utils/targetUrl';
 
-const URL_MAX_LENGTH = 2048;
-
-// Mirrors the server rule; the server still checks, this just gives a faster message.
 function forwardUrlError(value: string, required: boolean): string | null {
   if (!value) return required ? 'Enter a forward URL to turn on auto-forward.' : null;
-  if (value.length > URL_MAX_LENGTH) return 'Use a shorter URL.';
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return 'Enter a full URL starting with http:// or https://.';
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return 'Only http:// and https:// URLs are allowed.';
-  }
-  if (url.username || url.password) return 'Remove the username or password from the URL.';
-  return null;
+  return targetUrlError(value);
 }
 
 export default function ForwardingForm({ endpoint }: { endpoint: Endpoint }) {

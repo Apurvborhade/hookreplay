@@ -6,6 +6,7 @@ import { API_JSON_LIMIT } from './config/constants.js';
 import { createCaptureRouter } from './routes/capture.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
+import { createDeliveryRouter } from './routes/delivery.routes.js';
 import { createEndpointRouter } from './routes/endpoint.routes.js';
 import { createEventRouter } from './routes/event.routes.js';
 import { requireJson } from './middleware/requireJson.js';
@@ -29,6 +30,7 @@ export function createApp(config: AppConfig): Express {
   app.use('/api/auth', createAuthRouter(config));
   app.use('/api/endpoints', createEndpointRouter(config));
   app.use('/api/events', createEventRouter(config));
+  app.use('/api/deliveries', createDeliveryRouter(config));
 
   app.use(notFound);
   app.use(errorHandler);

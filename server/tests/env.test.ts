@@ -16,6 +16,7 @@ describe('loadEnv', () => {
       MONGODB_URI: VALID_URI,
       JWT_SECRET: VALID_SECRET,
       TRUST_PROXY: 0,
+      ALLOW_PRIVATE_TARGETS: false,
       PUBLIC_URL: VALID_PUBLIC_URL,
     });
   });
@@ -83,6 +84,13 @@ describe('loadEnv', () => {
 
   it.each(['true', '-1', '1.5'])('rejects TRUST_PROXY=%s', (value) => {
     expect(() => loadEnv({ ...REQUIRED, TRUST_PROXY: value })).toThrow(/TRUST_PROXY/);
+  });
+
+  it('turns ALLOW_PRIVATE_TARGETS on only for exactly "true"', () => {
+    const load = (value: string) => loadEnv({ ...REQUIRED, ALLOW_PRIVATE_TARGETS: value });
+    expect(load('true').ALLOW_PRIVATE_TARGETS).toBe(true);
+    expect(load('false').ALLOW_PRIVATE_TARGETS).toBe(false);
+    expect(() => load('1')).toThrow(/ALLOW_PRIVATE_TARGETS/);
   });
 
   it('lists every invalid variable in one error', () => {

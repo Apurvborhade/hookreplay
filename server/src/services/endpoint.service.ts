@@ -1,3 +1,4 @@
+import { Delivery } from '../models/delivery.model.js';
 import { Endpoint, type EndpointDocument } from '../models/endpoint.model.js';
 import { Event } from '../models/event.model.js';
 import type { CreateEndpointInput, UpdateEndpointInput } from '../schemas/endpoint.schemas.js';
@@ -101,9 +102,9 @@ export async function updateEndpoint(
 }
 
 export async function deleteEndpoint(userId: string, id: string): Promise<void> {
-  // Events first: if this fails halfway, the endpoint still exists and the user can retry.
-  // A webhook arriving in between leaves one hidden event, which the TTL index removes.
-  // TODO(step 6): also delete this endpoint's deliveries.
+  // Children first: if this fails halfway, the endpoint still exists and the user can retry.
+  // A webhook arriving in between leaves hidden data, which the TTL indexes remove.
+  await Delivery.deleteMany({ endpointId: id, userId });
   await Event.deleteMany({ endpointId: id, userId });
   const { deletedCount } = await Endpoint.deleteOne({ _id: id, userId });
   if (deletedCount === 0) throw endpointNotFound();

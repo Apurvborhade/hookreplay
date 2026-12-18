@@ -4,6 +4,7 @@ import { connectDb, disconnectDb } from './config/db.js';
 import { SHUTDOWN_GRACE_MS } from './config/constants.js';
 import { ensureIndexes } from './models/index.js';
 import { createApp } from './app.js';
+import { startDeliveryWorker, type DeliveryWorker } from './worker/deliveryWorker.js';
 import { logger } from './utils/logger.js';
 
 function readEnvOrExit(): Env {
@@ -45,6 +46,15 @@ if (connected) {
   }
 }
 
+if (env.ALLOW_PRIVATE_TARGETS && env.NODE_ENV === 'production') {
+  logger.warn('ALLOW_PRIVATE_TARGETS is on: users can replay webhooks to private addresses');
+}
+
+let worker: DeliveryWorker | undefined;
+if (connected) {
+  worker = startDeliveryWorker({ allowPrivateTargets: env.ALLOW_PRIVATE_TARGETS });
+}
+
 const server = createApp(appConfigFromEnv(env)).listen(env.PORT, () => {
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'Server listening');
 });
@@ -52,7 +62,9 @@ const server = createApp(appConfigFromEnv(env)).listen(env.PORT, () => {
 function shutdown(signal: NodeJS.Signals): void {
   logger.info({ signal }, 'Shutting down');
   setTimeout(() => process.exit(1), SHUTDOWN_GRACE_MS).unref();
+  const workerStopped = worker?.stop();
   server.close(async () => {
+    await workerStopped; // it still needs the database to save its results
     await disconnectDb();
     process.exit(0);
   });

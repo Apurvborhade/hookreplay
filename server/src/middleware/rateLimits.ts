@@ -1,14 +1,33 @@
 import { rateLimit } from 'express-rate-limit';
-import { CAPTURE_RATE_LIMIT, LOGIN_RATE_LIMIT, REGISTER_RATE_LIMIT } from '../config/constants.js';
+import type { Request } from 'express';
+import {
+  CAPTURE_RATE_LIMIT,
+  LOGIN_RATE_LIMIT,
+  REGISTER_RATE_LIMIT,
+  REPLAY_RATE_LIMIT,
+} from '../config/constants.js';
+import { currentUserId } from './requireAuth.js';
 import { AppError } from '../utils/AppError.js';
 
-type LimitSettings = { windowMs: number; limit: number; skipSuccessfulRequests?: boolean };
+type LimitSettings = {
+  windowMs: number;
+  limit: number;
+  skipSuccessfulRequests?: boolean;
+  /** What to count by; the client address by default. */
+  keyGenerator?: (req: Request) => string;
+};
 
-function createLimiter({ windowMs, limit, skipSuccessfulRequests = false }: LimitSettings) {
+function createLimiter({
+  windowMs,
+  limit,
+  skipSuccessfulRequests = false,
+  keyGenerator,
+}: LimitSettings) {
   return rateLimit({
     windowMs,
     limit,
     skipSuccessfulRequests,
+    ...(keyGenerator && { keyGenerator }),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (_req, _res, next) => {
@@ -23,3 +42,6 @@ export const createLoginLimiter = () =>
   createLimiter({ ...LOGIN_RATE_LIMIT, skipSuccessfulRequests: true });
 export const createRegisterLimiter = () => createLimiter(REGISTER_RATE_LIMIT);
 export const createCaptureLimiter = () => createLimiter(CAPTURE_RATE_LIMIT);
+/** Runs after requireAuth. */
+export const createReplayLimiter = () =>
+  createLimiter({ ...REPLAY_RATE_LIMIT, keyGenerator: currentUserId });

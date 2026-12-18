@@ -41,6 +41,11 @@ const envSchema = z.object({
     .int('must be a whole number of proxy hops')
     .min(0, 'must be 0 or more')
     .default(0),
+  // Lets replays reach localhost and private networks. For local development only.
+  ALLOW_PRIVATE_TARGETS: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   PUBLIC_URL: z
     .string()
     .trim()

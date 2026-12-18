@@ -1,5 +1,7 @@
 import { Link, useParams } from 'react-router';
+import DeliveryList from '../components/DeliveryList';
 import EventBody from '../components/EventBody';
+import ReplayForm from '../components/ReplayForm';
 import { useEvent } from '../hooks/useEvents';
 import { formatDateTime, formatSize } from '../utils/format';
 
@@ -53,6 +55,20 @@ export default function EventDetailsPage() {
           <time dateTime={event.expiresAt}>{formatDateTime(event.expiresAt)}</time>
         </dd>
       </dl>
+
+      <section className="section" aria-labelledby="replay-heading">
+        <h2 id="replay-heading" className="section-title">
+          Replay
+        </h2>
+        <ReplayForm key={event.id} eventId={event.id} />
+      </section>
+
+      <section className="section" aria-labelledby="replays-heading">
+        <h2 id="replays-heading" className="section-title">
+          Recent replays
+        </h2>
+        <DeliveryList eventId={event.id} />
+      </section>
 
       <section className="section" aria-labelledby="body-heading">
         <h2 id="body-heading" className="section-title">

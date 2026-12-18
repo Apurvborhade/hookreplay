@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // Same import order as server.ts: the db config (buffering off) loads before any model.
 import '../src/config/db.js';
+import { Delivery } from '../src/models/delivery.model.js';
 import { Endpoint } from '../src/models/endpoint.model.js';
 import { Event } from '../src/models/event.model.js';
 import { User } from '../src/models/user.model.js';
@@ -33,6 +34,22 @@ describe('ensureIndexes at startup', () => {
     expect(indexes).toContainEqual(
       expect.objectContaining({ key: { endpointId: 1, receivedAt: -1, _id: -1 } }),
     );
+    expect(indexes).toContainEqual(
+      expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }),
+    );
+  });
+
+  it('creates the worker, event and TTL indexes on deliveries', async () => {
+    await ensureIndexes();
+
+    const indexes = await Delivery.collection.indexes();
+    for (const key of [
+      { status: 1, nextAttemptAt: 1 },
+      { status: 1, lockedUntil: 1 },
+      { eventId: 1 },
+    ]) {
+      expect(indexes).toContainEqual(expect.objectContaining({ key }));
+    }
     expect(indexes).toContainEqual(
       expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }),
     );
