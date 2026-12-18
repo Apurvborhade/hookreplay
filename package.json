@@ -8,10 +8,12 @@
   },
   "workspaces": [
     "server",
-    "client"
+    "client",
+    "demo-shop"
   ],
   "scripts": {
     "dev": "concurrently --names server,client --prefix-colors blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "demo": "npm start -w demo-shop",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
