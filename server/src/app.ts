@@ -7,6 +7,7 @@ import { createCaptureRouter } from './routes/capture.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createEndpointRouter } from './routes/endpoint.routes.js';
+import { createEventRouter } from './routes/event.routes.js';
 import { requireJson } from './middleware/requireJson.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -27,6 +28,7 @@ export function createApp(config: AppConfig): Express {
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', createAuthRouter(config));
   app.use('/api/endpoints', createEndpointRouter(config));
+  app.use('/api/events', createEventRouter(config));
 
   app.use(notFound);
   app.use(errorHandler);

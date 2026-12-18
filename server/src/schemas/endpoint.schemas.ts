@@ -31,9 +31,5 @@ export const updateEndpointSchema = z
   })
   .refine((changes) => Object.keys(changes).length > 0, 'must change at least one field');
 
-export const endpointIdParamsSchema = z.object({
-  id: z.string().regex(/^[a-f0-9]{24}$/i, 'must be a valid id'),
-});
-
 export type CreateEndpointInput = z.infer<typeof createEndpointSchema>;
 export type UpdateEndpointInput = z.infer<typeof updateEndpointSchema>;

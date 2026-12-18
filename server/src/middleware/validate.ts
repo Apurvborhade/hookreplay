@@ -27,3 +27,13 @@ export function validateParams(schema: ZodType): RequestHandler {
     next();
   };
 }
+
+/**
+ * Returns the parsed query. This is a function, not middleware, because Express 5 makes
+ * req.query read-only, so middleware could not store the result there.
+ */
+export function parseQuery<T>(schema: ZodType<T>, query: unknown): T {
+  const result = schema.safeParse(query);
+  if (!result.success) throw validationError(result.error);
+  return result.data;
+}

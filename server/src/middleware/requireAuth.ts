@@ -7,6 +7,12 @@ export function unauthenticated(): AppError {
   return new AppError(401, 'UNAUTHENTICATED', 'Not logged in');
 }
 
+/** The logged-in user's id, for controllers that run after requireAuth. */
+export function currentUserId(req: { userId?: string }): string {
+  if (!req.userId) throw unauthenticated();
+  return req.userId;
+}
+
 export function createRequireAuth(jwtSecret: string): RequestHandler {
   return (req, _res, next) => {
     const token: unknown = req.cookies?.[SESSION_COOKIE_NAME];
