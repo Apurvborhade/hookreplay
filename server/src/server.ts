@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadEnv, type Env } from './config/env.js';
 import { appConfigFromEnv } from './config/appConfig.js';
 import { connectDb, disconnectDb } from './config/db.js';
@@ -19,6 +21,12 @@ function readEnvOrExit(): Env {
 }
 
 const env = readEnvOrExit();
+const config = appConfigFromEnv(env);
+
+if (config.clientDir && !existsSync(join(config.clientDir, 'index.html'))) {
+  console.error('The client is not built. Run "npm run build" first.');
+  process.exit(1);
+}
 
 function errMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -56,7 +64,7 @@ if (connected) {
   worker = startDeliveryWorker({ allowPrivateTargets: env.ALLOW_PRIVATE_TARGETS });
 }
 
-const server = createApp(appConfigFromEnv(env)).listen(env.PORT, () => {
+const server = createApp(config).listen(env.PORT, () => {
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'Server listening');
 });
 

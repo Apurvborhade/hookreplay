@@ -11,6 +11,7 @@ export function createTestApp(overrides: Partial<AppConfig> = {}) {
     secureCookies: false,
     trustProxy: 0,
     publicUrl: TEST_PUBLIC_URL,
+    clientDir: null,
     ...overrides,
   });
 }
