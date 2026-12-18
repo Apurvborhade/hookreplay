@@ -18,18 +18,19 @@ body {
 .health {
   padding: 0.75rem 1rem;
   border: 1px solid #ccc;
-  border-left-width: 6px;
   border-radius: 6px;
   background: #fff;
 }
 
 /* Colour supports the text; it is never the only signal. */
 .health--ok {
-  border-left-color: #1a7f37;
+  border-color: #1a7f37;
+  background: #f0f8f2;
 }
 
 .health--bad {
-  border-left-color: #c62828;
+  border-color: #c62828;
+  background: #fdf2f2;
 }
 
 .health button {
