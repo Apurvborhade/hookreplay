@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { createTestApp } from './helpers/app.js';
 import { disconnectDb } from '../src/config/db.js';
 import { startTestDb, stopTestDb } from './helpers/db.js';
 
 describe('GET /api/health', () => {
-  const app = createApp();
+  const app = createTestApp();
 
   beforeAll(startTestDb);
   afterAll(stopTestDb);

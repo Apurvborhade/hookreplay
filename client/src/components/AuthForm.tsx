@@ -1,0 +1,99 @@
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import type { Credentials } from '../api/auth';
+
+type Props = {
+  title: string;
+  submitLabel: string;
+  pendingLabel: string;
+  passwordAutoComplete: 'current-password' | 'new-password';
+  minPasswordLength: number;
+  isPending: boolean;
+  serverError: string | null;
+  onSubmit: (credentials: Credentials) => void;
+  footer: ReactNode;
+};
+
+type FieldErrors = Partial<Record<keyof Credentials, string>>;
+
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
+function validate({ email, password }: Credentials, minPasswordLength: number): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!email.trim()) errors.email = 'Enter your email address.';
+  else if (!EMAIL_PATTERN.test(email.trim())) errors.email = 'Enter a valid email address.';
+
+  if (!password) errors.password = 'Enter your password.';
+  else if (password.length < minPasswordLength) {
+    errors.password = `Use at least ${minPasswordLength} characters.`;
+  }
+  return errors;
+}
+
+export default function AuthForm(props: Props) {
+  const id = useId();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const credentials = { email: email.trim(), password };
+    const found = validate(credentials, props.minPasswordLength);
+    setErrors(found);
+    if (Object.keys(found).length === 0) props.onSubmit(credentials);
+  }
+
+  return (
+    <main className="page auth-page">
+      <h1>{props.title}</h1>
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        {props.serverError && (
+          <p className="form-error" role="alert">
+            {props.serverError}
+          </p>
+        )}
+
+        <div className="field">
+          <label htmlFor={`${id}-email`}>Email</label>
+          <input
+            id={`${id}-email`}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? `${id}-email-error` : undefined}
+          />
+          {errors.email && (
+            <p id={`${id}-email-error`} className="field-error">
+              {errors.email}
+            </p>
+          )}
+        </div>
+
+        <div className="field">
+          <label htmlFor={`${id}-password`}>Password</label>
+          <input
+            id={`${id}-password`}
+            type="password"
+            autoComplete={props.passwordAutoComplete}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? `${id}-password-error` : undefined}
+          />
+          {errors.password && (
+            <p id={`${id}-password-error`} className="field-error">
+              {errors.password}
+            </p>
+          )}
+        </div>
+
+        <button type="submit" className="button-primary" disabled={props.isPending}>
+          {props.isPending ? props.pendingLabel : props.submitLabel}
+        </button>
+      </form>
+      {props.footer}
+    </main>
+  );
+}

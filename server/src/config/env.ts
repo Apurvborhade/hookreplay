@@ -1,6 +1,6 @@
 // NodeNext needs the compiled file's path, so .ts files are imported as .js.
 import { z } from 'zod';
-import { DEFAULT_PORT } from './constants.js';
+import { DEFAULT_PORT, JWT_SECRET_MIN_LENGTH } from './constants.js';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -8,6 +8,9 @@ const envSchema = z.object({
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
+  JWT_SECRET: z
+    .string()
+    .min(JWT_SECRET_MIN_LENGTH, `must be at least ${JWT_SECRET_MIN_LENGTH} characters`),
 });
 
 export type Env = z.infer<typeof envSchema>;

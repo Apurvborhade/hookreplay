@@ -4,6 +4,10 @@ import { DB_SERVER_SELECTION_TIMEOUT_MS } from './constants.js';
 // Without this, queries made while disconnected hang instead of failing with 503.
 mongoose.set('bufferCommands', false);
 mongoose.set('strictQuery', true);
+// Mongoose otherwise creates collections and indexes the moment a model is defined, which is
+// before connecting and fails with buffering off. ensureIndexes() does it after connecting.
+mongoose.set('autoCreate', false);
+mongoose.set('autoIndex', false);
 
 export async function connectDb(uri: string): Promise<void> {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: DB_SERVER_SELECTION_TIMEOUT_MS });
