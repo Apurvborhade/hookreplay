@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { AppConfig } from './config/appConfig.js';
 import { API_JSON_LIMIT } from './config/constants.js';
+import { createClientRouter } from './routes/client.routes.js';
 import { createCaptureRouter } from './routes/capture.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
@@ -33,6 +34,8 @@ export function createApp(config: AppConfig): Express {
   app.use('/api/events', createEventRouter(config));
   app.use('/api/deliveries', createDeliveryRouter(config));
   app.use('/api/stream', createStreamRouter(config));
+
+  if (config.clientDir) app.use(createClientRouter(config.clientDir));
 
   app.use(notFound);
   app.use(errorHandler);

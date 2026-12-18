@@ -103,6 +103,23 @@ describe('what is saved', () => {
     expect(traces.map((h) => h.value)).toEqual(['one', 'two']);
   });
 
+  // The hook URL is on the same site as the app, so a logged-in visitor's browser sends the
+  // login cookie to it. Saving it would let an endpoint's owner replay it to their own server.
+  it('never includes the login cookie of a visitor, but keeps other cookies', async () => {
+    const { token } = await createEndpoint();
+    const session = `${SESSION_COOKIE_NAME}=stolen.login.token`;
+    const savedCookies = async (cookie: string) => {
+      await Event.deleteMany({});
+      await request(app).get(`/hooks/${token}`).set('Cookie', cookie);
+      const { headers } = await onlyEvent();
+      return headers.filter((h) => h.name.toLowerCase() === 'cookie').map((h) => h.value);
+    };
+    expect(await savedCookies(session)).toEqual([]);
+    expect(await savedCookies(`a=1; ${session}; b=2`)).toEqual(['a=1; b=2']);
+    expect(await savedCookies(`a=1;${session}`)).toEqual(['a=1']);
+    expect(await savedCookies('a=1;  b=2')).toEqual(['a=1;  b=2']); // unchanged
+  });
+
   it('belongs to the endpoint and its owner, and expires after 7 days', async () => {
     const endpoint = await createEndpoint();
     const res = await request(app).post(`/hooks/${endpoint.token}`).send({ order: 42 });

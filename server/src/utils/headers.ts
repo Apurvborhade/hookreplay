@@ -22,3 +22,14 @@ export function maskSensitiveHeaders(headers: readonly HeaderEntry[]): HeaderEnt
     value: SENSITIVE_HEADERS.has(name.toLowerCase()) ? HIDDEN_VALUE : value,
   }));
 }
+
+/** Removes one cookie from the Cookie headers. Headers without it are left exactly as sent. */
+export function withoutCookie(headers: readonly HeaderEntry[], cookieName: string): HeaderEntry[] {
+  return headers.flatMap((header) => {
+    if (header.name.toLowerCase() !== 'cookie') return [header];
+    const cookies = header.value.split(';');
+    const kept = cookies.filter((cookie) => cookie.split('=')[0]!.trim() !== cookieName);
+    if (kept.length === cookies.length) return [header];
+    return kept.length > 0 ? [{ name: header.name, value: kept.join(';').trim() }] : [];
+  });
+}

@@ -33,9 +33,10 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      // Drop everything cached for this user before showing the login page.
-      queryClient.clear();
+      // Updated, not removed: the route guards watch this entry, and go to the login page when
+      // it becomes null. Everything else cached for this user is dropped.
       queryClient.setQueryData(ME_KEY, null);
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] });
     },
   });
 }

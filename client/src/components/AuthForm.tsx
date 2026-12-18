@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import type { Credentials } from '../api/auth';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 type Props = {
   title: string;
@@ -31,6 +32,7 @@ function validate({ email, password }: Credentials, minPasswordLength: number): 
 
 export default function AuthForm(props: Props) {
   const id = useId();
+  usePageTitle(props.title);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});

@@ -1,4 +1,5 @@
-import { Link, Outlet } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, Outlet, useLocation } from 'react-router';
 import { useCurrentUser, useLogout } from '../hooks/useAuth';
 import { useLiveUpdates } from '../hooks/useLiveUpdates';
 
@@ -6,6 +7,17 @@ export default function AppLayout() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
   useLiveUpdates();
+
+  // The browser does this when it loads a page, but not when React swaps one for another.
+  // Without it, keyboard and screen reader users stay where the old page's link was.
+  const main = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const shownPath = useRef(pathname);
+  useEffect(() => {
+    if (shownPath.current === pathname) return;
+    shownPath.current = pathname;
+    main.current?.focus();
+  }, [pathname]);
 
   return (
     <div className="page">
@@ -27,7 +39,7 @@ export default function AppLayout() {
           Could not log out: {logout.error.message}
         </p>
       )}
-      <main>
+      <main ref={main} tabIndex={-1}>
         <Outlet />
       </main>
     </div>

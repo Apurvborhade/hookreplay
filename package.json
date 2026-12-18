@@ -9,15 +9,18 @@
   "workspaces": [
     "server",
     "client",
-    "demo-shop"
+    "demo-shop",
+    "e2e"
   ],
   "scripts": {
     "dev": "concurrently --names server,client --prefix-colors blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "start": "npm start -w server",
     "demo": "npm start -w demo-shop",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm test --workspaces --if-present",
+    "e2e": "npm run e2e -w e2e",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present"
   },

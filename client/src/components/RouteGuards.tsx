@@ -7,8 +7,8 @@ function SessionCheck({ children }: { children: (signedIn: boolean) => ReactNode
 
   if (isPending) {
     return (
-      <main className="page" role="status">
-        Loading…
+      <main className="page">
+        <p role="status">Loading…</p>
       </main>
     );
   }
