@@ -38,6 +38,12 @@ export const TARGET_TIMEOUT_MS = 10_000;
 // Must be longer than TARGET_TIMEOUT_MS, or a delivery could be claimed twice while sending.
 export const DELIVERY_LOCK_MS = 30_000;
 
+export const MAX_DELIVERY_ATTEMPTS = 5;
+// The wait after attempts 1, 2, 3 and 4.
+export const RETRY_DELAYS_MS = [5_000, 30_000, 2 * 60_000, 10 * 60_000];
+// Up to 20% is added to each wait.
+export const RETRY_JITTER = 0.2;
+
 export const EVENT_PAGE_SIZE_DEFAULT = 20;
 export const EVENT_PAGE_SIZE_MAX = 100;
 
