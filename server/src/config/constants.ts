@@ -20,6 +20,11 @@ export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const LOGIN_RATE_LIMIT = { windowMs: 15 * 60 * 1000, limit: 10 };
 export const REGISTER_RATE_LIMIT = { windowMs: 60 * 60 * 1000, limit: 5 };
 
+// Per client address. Generous, because one provider may send many webhooks from one address.
+export const CAPTURE_RATE_LIMIT = { windowMs: 60 * 1000, limit: 300 };
+export const CAPTURE_BODY_LIMIT_BYTES = 256 * 1024;
+export const EVENT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 export const ENDPOINT_TOKEN_BYTES = 24;
 export const ENDPOINT_NAME_MAX_LENGTH = 100;
 export const TARGET_URL_MAX_LENGTH = 2048;

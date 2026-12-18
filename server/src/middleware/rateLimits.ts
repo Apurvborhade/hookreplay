@@ -1,5 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
-import { LOGIN_RATE_LIMIT, REGISTER_RATE_LIMIT } from '../config/constants.js';
+import { CAPTURE_RATE_LIMIT, LOGIN_RATE_LIMIT, REGISTER_RATE_LIMIT } from '../config/constants.js';
 import { AppError } from '../utils/AppError.js';
 
 type LimitSettings = { windowMs: number; limit: number; skipSuccessfulRequests?: boolean };
@@ -22,3 +22,4 @@ function createLimiter({ windowMs, limit, skipSuccessfulRequests = false }: Limi
 export const createLoginLimiter = () =>
   createLimiter({ ...LOGIN_RATE_LIMIT, skipSuccessfulRequests: true });
 export const createRegisterLimiter = () => createLimiter(REGISTER_RATE_LIMIT);
+export const createCaptureLimiter = () => createLimiter(CAPTURE_RATE_LIMIT);

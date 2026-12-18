@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { isDbUnavailableError } from '../config/db.js';
 import { logger } from '../utils/logger.js';
+import { pathForLog } from '../utils/logPath.js';
 
 type ErrorReply = [status: number, code: string, message: string];
 
@@ -50,10 +51,10 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   }
 
   if (isDbUnavailableError(err)) {
-    logger.warn({ method: req.method, path: req.path }, 'Database unavailable');
+    logger.warn({ method: req.method, path: pathForLog(req.path) }, 'Database unavailable');
     return sendError(res, [503, 'DB_UNAVAILABLE', 'Service temporarily unavailable']);
   }
 
-  logger.error({ err, method: req.method, path: req.path }, 'Unhandled error');
+  logger.error({ err, method: req.method, path: pathForLog(req.path) }, 'Unhandled error');
   return sendError(res, [500, 'INTERNAL_ERROR', 'Something went wrong']);
 };
