@@ -11,6 +11,23 @@
     <main>
       <h1>Demo shop</h1>
 
+      <details id="setup">
+        <summary>Connect it to HookReplay</summary>
+        <ol>
+          <li>
+            Create an account and an endpoint in
+            <a id="hookreplay-link" target="_blank" rel="noopener">HookReplay</a>.
+          </li>
+          <li>
+            On the endpoint’s page, turn on auto-forward to <code id="forward-url"></code> and save.
+          </li>
+          <li>
+            <label for="hook-url">Paste the endpoint’s webhook URL here:</label>
+            <input id="hook-url" type="url" autocomplete="off" spellcheck="false" />
+          </li>
+        </ol>
+      </details>
+
       <section class="order" aria-labelledby="order-heading">
         <div>
           <h2 id="order-heading">Order 42</h2>

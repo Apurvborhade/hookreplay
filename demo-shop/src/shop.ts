@@ -10,6 +10,17 @@ export const ORDER = { id: 42, amount: 50_000, currency: 'INR' } as const; // â‚
 
 type LogEntry = { at: string; attempt: string | null; result: string };
 
+/**
+ * Returns the URL to send to, or null if it is not an endpoint of this HookReplay. The check
+ * matters on a public server: without it, anyone could make the shop send requests anywhere.
+ */
+function endpointUrl(value: unknown, hookReplayUrl: string): string | null {
+  if (typeof value !== 'string' || !URL.canParse(value.trim())) return null;
+  const { origin, pathname } = new URL(value.trim());
+  if (origin !== new URL(hookReplayUrl).origin || !/^\/hooks\/[^/]+$/.test(pathname)) return null;
+  return origin + pathname;
+}
+
 function isPaymentForOrder(body: unknown): boolean {
   if (typeof body !== 'object' || body === null) return false;
   const { event, orderId, amount, currency } = body as Record<string, unknown>;
@@ -25,7 +36,7 @@ function isPaymentForOrder(body: unknown): boolean {
  * A pretend shop with one order, for showing what HookReplay is for. Everything is kept in
  * memory, and it plays two parts: the shop, and the payment company that notifies it.
  */
-export function createShop({ hookUrl }: { hookUrl: string | null }): Express {
+export function createShop({ hookReplayUrl }: { hookReplayUrl: string }): Express {
   let paid = false;
   let broken = false;
   let log: LogEntry[] = [];
@@ -38,7 +49,7 @@ export function createShop({ hookUrl }: { hookUrl: string | null }): Express {
     order: { ...ORDER, status: paid ? 'PAID' : 'UNPAID' },
     broken,
     log,
-    hookUrlSet: hookUrl !== null,
+    hookReplayUrl,
   });
 
   app.get('/api/state', (_req, res) => {
@@ -46,9 +57,12 @@ export function createShop({ hookUrl }: { hookUrl: string | null }): Express {
   });
 
   // The payment company: the customer has paid, so it sends a webhook to HookReplay.
-  app.post('/api/pay', async (_req, res) => {
+  app.post('/api/pay', express.json(), async (req, res) => {
+    const hookUrl = endpointUrl(req.body?.hookUrl, hookReplayUrl);
     if (!hookUrl) {
-      res.status(400).json({ error: 'Set DEMO_HOOK_URL in .env, then restart the shop.' });
+      res.status(400).json({
+        error: `Paste your endpoint's webhook URL first. It starts with ${hookReplayUrl}/hooks/`,
+      });
       return;
     }
     try {
@@ -62,6 +76,7 @@ export function createShop({ hookUrl }: { hookUrl: string | null }): Express {
           amount: ORDER.amount,
           currency: ORDER.currency,
         }),
+        redirect: 'error',
         signal: AbortSignal.timeout(PAY_TIMEOUT_MS),
       });
       if (!reply.ok) {
@@ -70,7 +85,7 @@ export function createShop({ hookUrl }: { hookUrl: string | null }): Express {
       }
       res.json(state());
     } catch {
-      res.status(502).json({ error: 'Could not reach HookReplay. Is it running?' });
+      res.status(502).json({ error: 'Could not reach HookReplay. Open it, then try again.' });
     }
   });
 

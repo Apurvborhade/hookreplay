@@ -12,7 +12,8 @@ const PAYMENT = {
 };
 
 type Shop = ReturnType<typeof createShop>;
-const newShop = (hookUrl: string | null = null) => createShop({ hookUrl });
+const newShop = (hookReplayUrl = 'http://localhost:5173') => createShop({ hookReplayUrl });
+const pay = (shop: Shop, hookUrl?: unknown) => request(shop).post('/api/pay').send({ hookUrl });
 const statusOf = async (shop: Shop) =>
   (await request(shop).get('/api/state')).body.order.status as string;
 const deliver = (shop: Shop, id: string, body: object = PAYMENT) =>
@@ -36,7 +37,8 @@ async function startHookReplay(statusCode: number) {
     });
   });
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/hooks/x`, bodies };
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return { origin, hookUrl: `${origin}/hooks/x`, bodies };
 }
 
 describe('webhook route', () => {
@@ -84,8 +86,8 @@ describe('webhook route', () => {
 describe('pay', () => {
   it('sends a payment that the webhook route accepts, without paying the order itself', async () => {
     const hookReplay = await startHookReplay(200);
-    const shop = newShop(hookReplay.url);
-    expect((await request(shop).post('/api/pay')).status).toBe(200);
+    const shop = newShop(hookReplay.origin);
+    expect((await pay(shop, ` ${hookReplay.hookUrl} `)).status).toBe(200);
     expect(await statusOf(shop)).toBe('UNPAID'); // only the webhook can change it
 
     expect(hookReplay.bodies).toHaveLength(1);
@@ -94,15 +96,33 @@ describe('pay', () => {
   });
 
   it('says so when HookReplay refuses the webhook', async () => {
-    const { url } = await startHookReplay(404);
-    const res = await request(newShop(url)).post('/api/pay');
+    const { origin, hookUrl } = await startHookReplay(404);
+    const res = await pay(newShop(origin), hookUrl);
     expect(res.status).toBe(502);
     expect(res.body.error).toContain('404');
   });
 
-  it('says so when DEMO_HOOK_URL is not set', async () => {
-    const res = await request(newShop()).post('/api/pay');
+  it('asks for the URL when there is none', async () => {
+    const res = await pay(newShop());
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('DEMO_HOOK_URL');
+    expect(res.body.error).toContain('http://localhost:5173/hooks/');
+  });
+
+  it('only sends to endpoints of its own HookReplay', async () => {
+    const { origin, bodies } = await startHookReplay(200);
+    const { port } = new URL(origin);
+    const shop = newShop(origin);
+    for (const url of [
+      `${origin}/api/auth/logout`,
+      `${origin}/hooks/../api/auth/logout`,
+      `http://localhost:${port}/hooks/x`, // the same server under another name
+      `${origin}@example.com/hooks/x`,
+      'https://example.com/hooks/x',
+      'file:///hooks/x',
+      { url: `${origin}/hooks/x` },
+    ]) {
+      expect((await pay(shop, url)).status).toBe(400);
+    }
+    expect(bodies).toEqual([]);
   });
 });

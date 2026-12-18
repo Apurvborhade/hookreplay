@@ -2,6 +2,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { BASE_URL } from '../playwright.config.js';
 import { createShop } from '../../demo-shop/src/shop.js';
 
 const PASSWORD = 'browser-test-password';
@@ -25,8 +26,8 @@ async function createEndpoint(page: Page) {
 }
 
 let shop: Server | undefined;
-async function startShop(hookUrl: string) {
-  shop = createShop({ hookUrl }).listen(0);
+async function startShop() {
+  shop = createShop({ hookReplayUrl: BASE_URL }).listen(0);
   await new Promise((resolve) => shop!.once('listening', resolve));
   return `http://localhost:${(shop.address() as AddressInfo).port}`;
 }
@@ -43,7 +44,7 @@ test('register, capture a webhook, inspect it and replay it', async ({ page, req
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
 
   const hookUrl = await createEndpoint(page);
-  const shopUrl = await startShop(hookUrl);
+  const shopUrl = await startShop();
   const payment = { event: 'payment.captured', orderId: 42, amount: 50_000, currency: 'INR' };
   expect((await request.post(`${hookUrl}?source=test`, { data: payment })).status()).toBe(200);
 
@@ -65,7 +66,8 @@ test('register, capture a webhook, inspect it and replay it', async ({ page, req
 
 test('an unpaid order becomes paid when the broken shop is fixed', async ({ page, context }) => {
   await register(page);
-  const shopUrl = await startShop(await createEndpoint(page));
+  const hookUrl = await createEndpoint(page);
+  const shopUrl = await startShop();
   await page.getByLabel('Forward new webhooks automatically').check();
   await page.getByLabel('Forward URL').fill(`${shopUrl}/webhook`);
   await page.getByRole('button', { name: 'Save forwarding' }).click();
@@ -73,6 +75,7 @@ test('an unpaid order becomes paid when the broken shop is fixed', async ({ page
 
   const shopPage = await context.newPage();
   await shopPage.goto(shopUrl);
+  await shopPage.getByLabel(/Paste the endpoint/).fill(hookUrl);
   await shopPage.getByRole('button', { name: 'Break the shop' }).click();
   await shopPage.getByRole('button', { name: 'Pay ₹500' }).click();
   await expect(shopPage.getByText(/attempt 1: Failed/)).toBeVisible();
@@ -118,7 +121,7 @@ test('every page is accessible and fits a phone', async ({ page, request }) => {
   await expect(page.getByText('Retrying')).toBeVisible();
   await check(/^POST webhook/);
 
-  const shopUrl = await startShop(hookUrl);
+  const shopUrl = await startShop();
   await page.goto(shopUrl);
   await expect(page.getByText('UNPAID')).toBeVisible();
   await check(/^Demo shop/);
