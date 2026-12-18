@@ -1,0 +1,11 @@
+{
+  // Type-check only. tsx runs the source directly, so there is no build.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["src", "tests"]
+}

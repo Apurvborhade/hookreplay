@@ -27,6 +27,11 @@ export default tseslint.config(
   },
 
   {
+    files: ['demo-shop/public/**/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+
+  {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },

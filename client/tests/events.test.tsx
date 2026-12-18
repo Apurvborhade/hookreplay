@@ -273,6 +273,15 @@ describe('replay', () => {
     expect(replayCalls).toEqual([{ targetUrl: 'https://shop.test/hook' }]);
   });
 
+  it('says which deliveries were forwarded automatically', async () => {
+    const forwarded = delivery({ id: 'd2', trigger: 'auto', status: 'succeeded' });
+    const replayed = delivery({ status: 'succeeded' });
+    fakeApi({ event: details(), deliveries: [[forwarded, replayed]] });
+    renderApp('/events/v1');
+    expect(await screen.findAllByText('Succeeded')).toHaveLength(2);
+    expect(screen.getAllByText('Forwarded automatically')).toHaveLength(1);
+  });
+
   it('shows why a replay failed', async () => {
     const failed = delivery({
       status: 'failed',
