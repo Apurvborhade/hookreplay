@@ -20,7 +20,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -64,7 +65,8 @@ button:disabled {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 1px solid #8a8a8a;
@@ -274,4 +276,120 @@ button:disabled {
 .button-danger {
   border-color: #b3261e;
   color: #b3261e;
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.section-header .section-title {
+  margin: 0;
+}
+
+.event-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.event-filters .field {
+  flex: 1 1 8rem;
+}
+
+.event-list {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  list-style: none;
+}
+
+.event-list li + li {
+  border-top: 1px solid #ccc;
+}
+
+.event-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-row:hover {
+  background: #f1f5fb;
+}
+
+.method {
+  min-width: 4.5rem;
+  color: #1f5fbf;
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+
+.event-meta {
+  flex-basis: 100%;
+  color: #555;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.code-block {
+  max-height: 30rem;
+  margin: 0.5rem 0;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #f4f4f4;
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.details dt {
+  color: #555;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.headers-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 0.875rem;
+  table-layout: fixed;
+}
+
+.headers-table th,
+.headers-table td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #ccc;
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.headers-table th:first-child {
+  width: 35%;
 }

@@ -50,6 +50,8 @@ export function useDeleteEndpoint(id: string) {
     mutationFn: () => deleteEndpoint(id),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: endpointKey(id) });
+      // Its webhooks were deleted too.
+      queryClient.removeQueries({ queryKey: ['events'] });
       return queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
     },
   });

@@ -1,15 +1,10 @@
 import type { Request, Response } from 'express';
 import type { AppConfig } from '../config/appConfig.js';
-import { unauthenticated } from '../middleware/requireAuth.js';
+import { currentUserId } from '../middleware/requireAuth.js';
 import type { CreateEndpointInput, UpdateEndpointInput } from '../schemas/endpoint.schemas.js';
 import * as endpointService from '../services/endpoint.service.js';
 
 type IdParams = { id: string };
-
-function currentUserId(req: { userId?: string }): string {
-  if (!req.userId) throw unauthenticated();
-  return req.userId;
-}
 
 export function createEndpointController(config: AppConfig) {
   const present = (endpoint: Parameters<typeof endpointService.toPublicEndpoint>[0]) =>

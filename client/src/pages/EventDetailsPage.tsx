@@ -1,0 +1,88 @@
+import { Link, useParams } from 'react-router';
+import EventBody from '../components/EventBody';
+import { useEvent } from '../hooks/useEvents';
+import { formatDateTime, formatSize } from '../utils/format';
+
+export default function EventDetailsPage() {
+  const { id = '' } = useParams();
+  const { data: event, error, isPending, isFetching, refetch } = useEvent(id);
+
+  if (isPending) return <p role="status">Loading webhook…</p>;
+
+  if (error) {
+    if (error.status === 404 || error.status === 400) {
+      return (
+        <>
+          <h1>Webhook not found</h1>
+          <p>
+            Webhooks are deleted after 7 days, or with their endpoint.{' '}
+            <Link to="/">Back to your endpoints</Link>
+          </p>
+        </>
+      );
+    }
+    return (
+      <div className="form-error" role="alert">
+        <p>Could not load this webhook: {error.message}</p>
+        <button type="button" onClick={() => refetch()} disabled={isFetching}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <p>
+        <Link to={`/endpoints/${event.endpointId}`}>← Back to endpoint</Link>
+      </p>
+      <h1>{event.method} webhook</h1>
+      <dl className="details">
+        <dt>Received</dt>
+        <dd>
+          <time dateTime={event.receivedAt}>{formatDateTime(event.receivedAt)}</time>
+        </dd>
+        <dt>Content type</dt>
+        <dd>{event.contentType ?? 'Not sent'}</dd>
+        <dt>Size</dt>
+        <dd>{formatSize(event.size)}</dd>
+        <dt>Query</dt>
+        <dd>{event.query ? <code>{event.query}</code> : 'None'}</dd>
+        <dt>Deleted on</dt>
+        <dd>
+          <time dateTime={event.expiresAt}>{formatDateTime(event.expiresAt)}</time>
+        </dd>
+      </dl>
+
+      <section className="section" aria-labelledby="body-heading">
+        <h2 id="body-heading" className="section-title">
+          Body
+        </h2>
+        <EventBody key={event.id} event={event} />
+      </section>
+
+      <section className="section" aria-labelledby="headers-heading">
+        <h2 id="headers-heading" className="section-title">
+          Headers
+        </h2>
+        <table className="headers-table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {/* Names can repeat, so the position is the only unique key. The list never changes. */}
+            {event.headers.map((header, index) => (
+              <tr key={index}>
+                <th scope="row">{header.name}</th>
+                <td>{header.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </>
+  );
+}

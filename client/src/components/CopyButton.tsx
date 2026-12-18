@@ -5,7 +5,7 @@ type Status = 'idle' | 'copied' | 'failed';
 const MESSAGES: Record<Status, string> = {
   idle: '',
   copied: 'Copied',
-  failed: 'Copy failed. Select the URL and copy it.',
+  failed: 'Copy failed. Select the text and copy it.',
 };
 
 export default function CopyButton({ text, label = 'Copy URL' }: { text: string; label?: string }) {

@@ -56,6 +56,8 @@ function fakeApi(initial: Endpoint[] = []) {
         return json(201, { endpoint: created });
       }
 
+      if (/\/events(\?|$)/.test(path)) return json(200, { items: [], nextCursor: null });
+
       const id = path.match(/^\/api\/endpoints\/([^/]+)$/)?.[1];
       const existing = endpoints.find((e) => e.id === id);
       if (!existing) return notFound();
