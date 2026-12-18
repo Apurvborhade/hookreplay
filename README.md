@@ -7,6 +7,12 @@
 <p align="center">Capture webhooks, inspect them, and replay them until your server accepts them.</p>
 
 <p align="center">
+  <a href="https://hookreplay-app.onrender.com">Live app</a> ·
+  <a href="https://hookreplay-demo-shop.onrender.com">Demo shop</a> ·
+  <a href="docs/demo.mp4">Demo video (40 seconds)</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Apurvborhade/hookreplay/actions/workflows/ci.yml"><img src="https://github.com/Apurvborhade/hookreplay/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status"></a>
 </p>
 
@@ -30,6 +36,24 @@ HookReplay sits between the two. It stores each webhook before doing anything el
 | ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | ![An endpoint page with its webhook URL, captured webhooks and settings](docs/screenshots/endpoint.png) | ![The login page](docs/screenshots/login.png) |
 
+## Try it online
+
+The repository includes a small shop that you can break on purpose. It also plays the payment company, so you can try HookReplay without a Razorpay account.
+
+[![The shop is broken, so a paid order stays unpaid. After the shop is fixed, HookReplay's retry marks it paid.](docs/demo.gif)](docs/demo.mp4)
+
+Both sites run on a free plan that sleeps when nobody uses it. Open them first and give them about a minute to wake up.
+
+1. In [HookReplay](https://hookreplay-app.onrender.com), create an account and an endpoint. Any email address works, because nothing is sent to it.
+2. On the endpoint's page, turn on auto-forward to `https://hookreplay-demo-shop.onrender.com/webhook` and save.
+3. Copy the endpoint's webhook URL and paste it into the [demo shop](https://hookreplay-demo-shop.onrender.com).
+4. Click **Break the shop**, then **Pay**. The order stays unpaid. In HookReplay, the webhook is saved and shows "Retrying".
+5. Click **Fix the shop**. The next retry marks the order as paid.
+
+If step 5 takes more than 5 seconds, the first retry came before the fix. The next ones come after 30 seconds, 2 minutes and 10 minutes, or you can replay the webhook yourself.
+
+All visitors share the shop's one order. If it's already paid or broken, click **Reset**.
+
 ## Tech stack
 
 - **Client:** React 19, TypeScript, Vite, TanStack Query, React Router
@@ -37,7 +61,7 @@ HookReplay sits between the two. It stores each webhook before doing anything el
 - **Database:** MongoDB with Mongoose
 - **Testing:** Vitest, Supertest, Testing Library, Playwright, axe
 
-## Getting started
+## Run it locally
 
 You need [Node.js 24](https://nodejs.org) or newer, and either [Docker](https://www.docker.com) or a [MongoDB Atlas](https://www.mongodb.com/atlas) database.
 
@@ -65,21 +89,15 @@ npm run dev
 
 Open <http://localhost:5173>.
 
+To run the demo on your computer, start the shop in a second terminal and open <http://localhost:4000>:
+
+```bash
+npm run demo
+```
+
+Then follow the [steps above](#try-it-online), but forward to `http://localhost:4000/webhook`. This needs `ALLOW_PRIVATE_TARGETS=true`. If port 4000 is taken, change `DEMO_PORT`.
+
 To run the production build, set `NODE_ENV=production` and `PUBLIC_URL=http://localhost:3000` in `.env`. Then run `npm run build` and `npm start`, and open <http://localhost:3000> in Chrome or Firefox. Safari doesn't keep the login cookie without HTTPS.
-
-## Demo
-
-The repository includes a small shop that you can break on purpose.
-
-| The shop is down, so a paid order stays unpaid                                   | The shop is back, and the retry marks it paid                       |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| ![Order 42 is unpaid while the shop is broken](docs/screenshots/shop-unpaid.png) | ![Order 42 is paid after the retry](docs/screenshots/shop-paid.png) |
-
-1. Create an endpoint in HookReplay and copy its URL into `.env` as `DEMO_HOOK_URL`.
-2. Run `npm run demo` in a second terminal and open <http://localhost:4000>. If that port is taken, change `DEMO_PORT`.
-3. On the endpoint's page, turn on auto-forward to `http://localhost:4000/webhook` and save.
-4. In the shop, click **Break the shop**, then **Pay**. The order stays unpaid and HookReplay shows "Retrying".
-5. Click **Fix the shop**. The next retry marks the order as paid.
 
 ## How it works
 
