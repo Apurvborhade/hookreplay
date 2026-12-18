@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import type { Endpoint } from '../api/endpoints';
 import EndpointStatus from '../components/EndpointStatus';
 import EndpointUrl from '../components/EndpointUrl';
+import EventList from '../components/EventList';
 import ForwardingForm from '../components/ForwardingForm';
 import RenameForm from '../components/RenameForm';
 import { useDeleteEndpoint, useEndpoint, useUpdateEndpoint } from '../hooks/useEndpoints';
@@ -32,7 +33,7 @@ function DeleteButton({ endpoint }: { endpoint: Endpoint }) {
 
   function handleDelete() {
     const confirmed = window.confirm(
-      `Delete endpoint "${endpoint.name}"? Its URL will stop working. This cannot be undone.`,
+      `Delete endpoint "${endpoint.name}"? Its URL will stop working and its saved webhooks will be deleted. This cannot be undone.`,
     );
     if (!confirmed) return;
     remove.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) });
@@ -94,6 +95,8 @@ export default function EndpointDetailsPage() {
         <EndpointStatus isActive={endpoint.isActive} />
       </div>
       <EndpointUrl url={endpoint.url} name={endpoint.name} />
+
+      <EventList endpoint={endpoint} />
 
       <section className="section" aria-labelledby="status-heading">
         <h2 id="status-heading" className="section-title">
