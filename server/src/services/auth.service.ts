@@ -3,14 +3,13 @@ import mongoose from 'mongoose';
 import { BCRYPT_ROUNDS } from '../config/constants.js';
 import { User, type UserDocument } from '../models/user.model.js';
 import { AppError } from '../utils/AppError.js';
+import { isDuplicateKeyError } from '../utils/mongoErrors.js';
 
 export type PublicUser = {
   id: string;
   email: string;
   createdAt: Date;
 };
-
-const DUPLICATE_KEY = 11000;
 
 // Built field by field, so passwordHash can never reach a response.
 export function toPublicUser(user: UserDocument): PublicUser {
@@ -19,10 +18,6 @@ export function toPublicUser(user: UserDocument): PublicUser {
 
 function invalidCredentials(): AppError {
   return new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
-}
-
-function isDuplicateKeyError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && 'code' in err && err.code === DUPLICATE_KEY;
 }
 
 // Compared against when the email is unknown, so both login failures cost the same time.

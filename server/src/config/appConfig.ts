@@ -6,6 +6,8 @@ export type AppConfig = {
   secureCookies: boolean;
   /** Number of proxies in front of the server; 0 trusts none. */
   trustProxy: number;
+  /** Origin used to build webhook URLs, without a trailing slash. */
+  publicUrl: string;
 };
 
 export function appConfigFromEnv(env: Env): AppConfig {
@@ -13,5 +15,6 @@ export function appConfigFromEnv(env: Env): AppConfig {
     jwtSecret: env.JWT_SECRET,
     secureCookies: env.NODE_ENV === 'production',
     trustProxy: env.TRUST_PROXY,
+    publicUrl: env.PUBLIC_URL,
   };
 }

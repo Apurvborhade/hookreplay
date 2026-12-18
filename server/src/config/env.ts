@@ -5,6 +5,23 @@ import { DEFAULT_PORT, JWT_SECRET_MIN_LENGTH } from './constants.js';
 // Shipped in .env.example before it was left empty; long enough to pass the length check.
 const OLD_JWT_SECRET_PLACEHOLDER = '<replace-with-a-long-random-string>';
 
+// Webhook URLs are built as PUBLIC_URL + '/hooks/<token>', so it must be a bare origin.
+function isHttpOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === 'http:' || url.protocol === 'https:') &&
+      !url.username &&
+      !url.password &&
+      url.pathname === '/' &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_PORT),
@@ -24,6 +41,14 @@ const envSchema = z.object({
     .int('must be a whole number of proxy hops')
     .min(0, 'must be 0 or more')
     .default(0),
+  PUBLIC_URL: z
+    .string()
+    .trim()
+    .refine(
+      isHttpOrigin,
+      'must be an http(s) origin such as https://hooks.example.com, with no path or credentials',
+    )
+    .transform((value) => value.replace(/\/+$/, '')),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,19 +1,29 @@
 import type { RequestHandler } from 'express';
-import type { ZodType } from 'zod';
+import type { ZodError, ZodType } from 'zod';
 import { AppError } from '../utils/AppError.js';
+
+function validationError(error: ZodError): AppError {
+  const message = error.issues
+    .map((issue) =>
+      issue.path.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
+    )
+    .join('; ');
+  return new AppError(400, 'VALIDATION_ERROR', message);
+}
 
 export function validateBody(schema: ZodType): RequestHandler {
   return (req, _res, next) => {
     const result = schema.safeParse(req.body);
-    if (!result.success) {
-      const message = result.error.issues
-        .map((issue) =>
-          issue.path.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
-        )
-        .join('; ');
-      return next(new AppError(400, 'VALIDATION_ERROR', message));
-    }
+    if (!result.success) return next(validationError(result.error));
     req.body = result.data;
+    next();
+  };
+}
+
+export function validateParams(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) return next(validationError(result.error));
     next();
   };
 }

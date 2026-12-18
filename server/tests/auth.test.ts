@@ -11,6 +11,8 @@ import { startTestDb, stopTestDb } from './helpers/db.js';
 
 const EMAIL = 'dev@example.com';
 const PASSWORD = 'correct horse battery';
+// Tests that hash a dozen passwords at cost 12 need more than Vitest's 5 s default.
+const BCRYPT_HEAVY_TIMEOUT_MS = 30_000;
 
 function setCookies(res: Response): string[] {
   const header = res.headers['set-cookie'];
@@ -238,16 +240,20 @@ describe('POST /api/auth/logout', () => {
 });
 
 describe('rate limits', () => {
-  it('returns 429 on the 6th sign-up within an hour', async () => {
-    const app = createTestApp();
-    for (let i = 0; i < 5; i++) {
-      const res = await register(app, `user${i}@example.com`);
-      expect(res.status).toBe(201);
-    }
-    const blocked = await register(app, 'user5@example.com');
-    expect(blocked.status).toBe(429);
-    expect(blocked.body.error.code).toBe('RATE_LIMITED');
-  });
+  it(
+    'returns 429 on the 6th sign-up within an hour',
+    async () => {
+      const app = createTestApp();
+      for (let i = 0; i < 5; i++) {
+        const res = await register(app, `user${i}@example.com`);
+        expect(res.status).toBe(201);
+      }
+      const blocked = await register(app, 'user5@example.com');
+      expect(blocked.status).toBe(429);
+      expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    },
+    BCRYPT_HEAVY_TIMEOUT_MS,
+  );
 
   it('does not count invalid sign-up input towards the sign-up limit', async () => {
     const app = createTestApp();
@@ -259,31 +265,39 @@ describe('rate limits', () => {
     expect(res.status).toBe(201);
   });
 
-  it('does not count successful logins towards the login limit', async () => {
-    const app = createTestApp();
-    await register(app);
-    for (let i = 0; i < 11; i++) {
-      const res = await request(app)
+  it(
+    'does not count successful logins towards the login limit',
+    async () => {
+      const app = createTestApp();
+      await register(app);
+      for (let i = 0; i < 11; i++) {
+        const res = await request(app)
+          .post('/api/auth/login')
+          .send({ email: EMAIL, password: PASSWORD });
+        expect(res.status, `login ${i + 1}`).toBe(200);
+      }
+    },
+    BCRYPT_HEAVY_TIMEOUT_MS,
+  );
+
+  it(
+    'still counts failed logins: the 11th wrong password gets 429',
+    async () => {
+      const app = createTestApp();
+      await register(app);
+      for (let i = 0; i < 10; i++) {
+        const res = await request(app)
+          .post('/api/auth/login')
+          .send({ email: EMAIL, password: 'wrong password' });
+        expect(res.status).toBe(401);
+      }
+      const blocked = await request(app)
         .post('/api/auth/login')
         .send({ email: EMAIL, password: PASSWORD });
-      expect(res.status, `login ${i + 1}`).toBe(200);
-    }
-  });
-
-  it('still counts failed logins: the 11th wrong password gets 429', async () => {
-    const app = createTestApp();
-    await register(app);
-    for (let i = 0; i < 10; i++) {
-      const res = await request(app)
-        .post('/api/auth/login')
-        .send({ email: EMAIL, password: 'wrong password' });
-      expect(res.status).toBe(401);
-    }
-    const blocked = await request(app)
-      .post('/api/auth/login')
-      .send({ email: EMAIL, password: PASSWORD });
-    expect(blocked.status).toBe(429);
-  });
+      expect(blocked.status).toBe(429);
+    },
+    BCRYPT_HEAVY_TIMEOUT_MS,
+  );
 
   it('returns 429 on the 11th login attempt within 15 minutes', async () => {
     const app = createTestApp();
