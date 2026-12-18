@@ -9,7 +9,11 @@ type ErrorReply = [status: number, code: string, message: string];
 const BODY_PARSER_ERRORS: Record<string, ErrorReply> = {
   'entity.parse.failed': [400, 'INVALID_JSON', 'Request body is not valid JSON'],
   'entity.too.large': [413, 'PAYLOAD_TOO_LARGE', 'Request body is too large'],
-  'encoding.unsupported': [415, 'UNSUPPORTED_ENCODING', 'Compressed request bodies are not supported'],
+  'encoding.unsupported': [
+    415,
+    'UNSUPPORTED_ENCODING',
+    'Compressed request bodies are not supported',
+  ],
 };
 
 function bodyParserReply(err: unknown): ErrorReply | undefined {
@@ -26,6 +30,11 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
 
   if (err instanceof AppError) {
     return sendError(res, [err.status, err.code, err.message]);
+  }
+
+  // Express's router throws URIError when a path parameter cannot be decoded (e.g. %zz).
+  if (err instanceof URIError) {
+    return sendError(res, [400, 'BAD_REQUEST', 'Malformed URL']);
   }
 
   const parserReply = bodyParserReply(err);

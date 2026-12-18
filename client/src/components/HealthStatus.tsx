@@ -31,7 +31,11 @@ export default function HealthStatus() {
 
   const dbUp = data.db === 'up';
   return (
-    <section className={`health ${dbUp ? 'health--ok' : 'health--bad'}`} role="status" aria-live="polite">
+    <section
+      className={`health ${dbUp ? 'health--ok' : 'health--bad'}`}
+      role="status"
+      aria-live="polite"
+    >
       <strong>Server: OK</strong> · Database: {dbUp ? 'up' : 'down'}
       {!dbUp && (
         <>

@@ -18,6 +18,9 @@ function appThatThrows() {
     err.name = 'MongoServerSelectionError';
     throw err;
   });
+  app.get('/items/:id', (req, res) => {
+    res.json({ id: req.params.id });
+  });
   app.use(errorHandler);
   return app;
 }
@@ -40,7 +43,9 @@ describe('error handling', () => {
   it('hides the details of an unexpected error (rejected async handler)', async () => {
     const res = await request(appThatThrows()).get('/unexpected');
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } });
+    expect(res.body).toEqual({
+      error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
+    });
     expect(JSON.stringify(res.body)).not.toMatch(/secret/);
   });
 
@@ -58,5 +63,12 @@ describe('error handling', () => {
       .send('{"broken":');
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_JSON');
+  });
+
+  it('returns 400 for a malformed URL parameter', async () => {
+    const res = await request(appThatThrows()).get('/items/%zz');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: { code: 'BAD_REQUEST', message: 'Malformed URL' } });
+    expect(JSON.stringify(res.body)).not.toMatch(/%zz/);
   });
 });

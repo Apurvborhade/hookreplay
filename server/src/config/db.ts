@@ -32,5 +32,11 @@ const UNAVAILABLE_ERROR_NAMES = new Set([
 ]);
 
 export function isDbUnavailableError(err: unknown): boolean {
-  return err instanceof Error && UNAVAILABLE_ERROR_NAMES.has(err.name);
+  if (!(err instanceof Error)) return false;
+  if (UNAVAILABLE_ERROR_NAMES.has(err.name)) return true;
+  // Before the first connection succeeds, Mongoose throws a plain MongooseError instead.
+  return (
+    err instanceof mongoose.Error &&
+    mongoose.connection.readyState !== mongoose.ConnectionStates.connected
+  );
 }
