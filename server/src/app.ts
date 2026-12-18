@@ -12,6 +12,9 @@ import { errorHandler } from './middleware/errorHandler.js';
 export function createApp(config: AppConfig): Express {
   const app = express();
 
+  // req.ip, and so the rate limits, use the client address this many proxies back.
+  app.set('trust proxy', config.trustProxy);
+
   app.use(helmet());
   app.use(cookieParser());
 

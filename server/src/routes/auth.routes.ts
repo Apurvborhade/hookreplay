@@ -10,7 +10,8 @@ export function createAuthRouter(config: AppConfig): Router {
   const router = Router();
   const auth = createAuthController(config);
 
-  router.post('/register', createRegisterLimiter(), validateBody(registerSchema), auth.register);
+  // Validation first, so a mistyped form does not use up one of the few sign-up attempts.
+  router.post('/register', validateBody(registerSchema), createRegisterLimiter(), auth.register);
   router.post('/login', createLoginLimiter(), validateBody(loginSchema), auth.login);
   router.post('/logout', auth.logout);
   router.get('/me', createRequireAuth(config.jwtSecret), auth.me);

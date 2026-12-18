@@ -9,6 +9,7 @@ type ErrorReply = [status: number, code: string, message: string];
 const BODY_PARSER_ERRORS: Record<string, ErrorReply> = {
   'entity.parse.failed': [400, 'INVALID_JSON', 'Request body is not valid JSON'],
   'entity.too.large': [413, 'PAYLOAD_TOO_LARGE', 'Request body is too large'],
+  'charset.unsupported': [415, 'UNSUPPORTED_CHARSET', 'Request body must be UTF-8'],
   'encoding.unsupported': [
     415,
     'UNSUPPORTED_ENCODING',

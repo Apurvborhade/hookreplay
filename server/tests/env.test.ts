@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from '../src/config/env.js';
 
@@ -12,6 +14,7 @@ describe('loadEnv', () => {
       PORT: 3000,
       MONGODB_URI: VALID_URI,
       JWT_SECRET: VALID_SECRET,
+      TRUST_PROXY: 0,
     });
   });
 
@@ -38,6 +41,25 @@ describe('loadEnv', () => {
 
   it('rejects a JWT_SECRET shorter than 32 characters', () => {
     expect(() => loadEnv({ ...REQUIRED, JWT_SECRET: 'x'.repeat(31) })).toThrow(/JWT_SECRET/);
+  });
+
+  it('rejects the old .env.example placeholder as JWT_SECRET', () => {
+    expect(() =>
+      loadEnv({ ...REQUIRED, JWT_SECRET: '<replace-with-a-long-random-string>' }),
+    ).toThrow(/JWT_SECRET/);
+  });
+
+  it('cannot start with .env.example copied unchanged: JWT_SECRET must be filled in', () => {
+    const example = parseEnv(readFileSync(new URL('../../.env.example', import.meta.url), 'utf8'));
+    expect(() => loadEnv(example)).toThrow(/JWT_SECRET/);
+  });
+
+  it('reads TRUST_PROXY as a number of proxy hops', () => {
+    expect(loadEnv({ ...REQUIRED, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+  });
+
+  it.each(['true', '-1', '1.5'])('rejects TRUST_PROXY=%s', (value) => {
+    expect(() => loadEnv({ ...REQUIRED, TRUST_PROXY: value })).toThrow(/TRUST_PROXY/);
   });
 
   it('lists every invalid variable in one error', () => {

@@ -2,10 +2,13 @@ import { rateLimit } from 'express-rate-limit';
 import { LOGIN_RATE_LIMIT, REGISTER_RATE_LIMIT } from '../config/constants.js';
 import { AppError } from '../utils/AppError.js';
 
-function createLimiter({ windowMs, limit }: { windowMs: number; limit: number }) {
+type LimitSettings = { windowMs: number; limit: number; skipSuccessfulRequests?: boolean };
+
+function createLimiter({ windowMs, limit, skipSuccessfulRequests = false }: LimitSettings) {
   return rateLimit({
     windowMs,
     limit,
+    skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (_req, _res, next) => {
@@ -14,5 +17,8 @@ function createLimiter({ windowMs, limit }: { windowMs: number; limit: number })
   });
 }
 
-export const createLoginLimiter = () => createLimiter(LOGIN_RATE_LIMIT);
+// Only failed logins (any status >= 400) count, so the limit slows password guessing
+// without locking out someone who logs in often.
+export const createLoginLimiter = () =>
+  createLimiter({ ...LOGIN_RATE_LIMIT, skipSuccessfulRequests: true });
 export const createRegisterLimiter = () => createLimiter(REGISTER_RATE_LIMIT);
