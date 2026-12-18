@@ -1,43 +1,40 @@
 import js from '@eslint/js';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
 
-export default [
+export default tseslint.config(
   { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '.code0/**'] },
 
   js.configs.recommended,
+  ...tseslint.configs.recommended,
 
-  // Server, tests and root config files run in Node.
+  // Server, tests and config files run in Node.
   {
-    files: ['**/*.js'],
+    files: ['**/*.{js,ts}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: globals.node,
     },
-    rules: {
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-    },
   },
 
-  // The client runs in the browser and uses JSX.
+  // The client runs in the browser and uses React hooks.
   {
-    files: ['client/src/**/*.{js,jsx}'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: globals.browser,
-      parserOptions: { ecmaFeatures: { jsx: true } },
-    },
+    files: ['client/src/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
+    rules: reactHooks.configs.recommended.rules,
+  },
+
+  // Unused arguments are allowed when named _like_this (e.g. Express's next).
+  {
     rules: {
-      ...reactHooks.configs.recommended.rules,
-      // Without eslint-plugin-react, JSX usage is not seen as "use"; components are PascalCase.
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^[A-Z]' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
 
   // Keep formatting rules out of ESLint; Prettier owns them.
   prettier,
-];
+);
