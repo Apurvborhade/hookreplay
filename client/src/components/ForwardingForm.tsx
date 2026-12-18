@@ -53,7 +53,8 @@ export default function ForwardingForm({ endpoint }: { endpoint: Endpoint }) {
           </p>
         ) : (
           <p id={`${id}-url-hint`} className="field-hint">
-            Saved now. Automatic forwarding is not switched on yet.
+            New webhooks are sent here as they arrive, and retried if that fails. Webhooks sent by
+            HookReplay itself are not forwarded again.
           </p>
         )}
       </div>

@@ -22,6 +22,11 @@ const NOT_FORWARDED = [
   ATTEMPT_HEADER.toLowerCase(),
 ];
 
+/** True for a webhook that HookReplay itself sent. */
+export function wasSentByHookReplay(headers: readonly HeaderEntry[]): boolean {
+  return headers.some(({ name }) => name.toLowerCase() === DELIVERY_ID_HEADER.toLowerCase());
+}
+
 type ReplayHeaderOptions = {
   original: readonly HeaderEntry[];
   host: string;

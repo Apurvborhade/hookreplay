@@ -47,11 +47,26 @@ export function toPublicDelivery(delivery: DeliveryDocument): PublicDelivery {
   };
 }
 
-/** The event's endpoint, or a 404 unless this user owns the event. */
+/** The event's owner and endpoint, or a 404 unless this user owns the event. */
 async function getOwnedEvent(userId: string, eventId: string) {
-  const event = await Event.findOne({ _id: eventId, userId }).select('endpointId').lean();
+  const event = await Event.findOne({ _id: eventId, userId }).select('userId endpointId').lean();
   if (!event) throw new AppError(404, 'NOT_FOUND', 'Event not found');
   return event;
+}
+
+type NewDelivery = Pick<
+  DeliveryFields,
+  'userId' | 'endpointId' | 'eventId' | 'targetUrl' | 'trigger'
+>;
+
+/** Queues a delivery that is due now. */
+export async function queueDelivery(delivery: NewDelivery): Promise<DeliveryDocument> {
+  const now = Date.now();
+  return Delivery.create({
+    ...delivery,
+    nextAttemptAt: new Date(now),
+    expiresAt: new Date(now + DELIVERY_TTL_MS),
+  });
 }
 
 /** Queues a replay. The worker sends it, so a slow target never holds up this request. */
@@ -61,15 +76,12 @@ export async function queueReplay(
   { targetUrl }: ReplayInput,
 ): Promise<DeliveryDocument> {
   const event = await getOwnedEvent(userId, eventId);
-  const now = Date.now();
-  return Delivery.create({
-    userId,
+  return queueDelivery({
+    userId: event.userId,
     endpointId: event.endpointId,
     eventId: event._id,
     targetUrl,
     trigger: 'manual',
-    nextAttemptAt: new Date(now),
-    expiresAt: new Date(now + DELIVERY_TTL_MS),
   });
 }
 

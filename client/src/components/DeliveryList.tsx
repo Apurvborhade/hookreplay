@@ -90,6 +90,9 @@ export default function DeliveryList({ eventId }: { eventId: string }) {
               <time dateTime={delivery.createdAt}>{formatDateTime(delivery.createdAt)}</time>
             </div>
             <span className="delivery-target">{delivery.targetUrl}</span>
+            {delivery.trigger === 'auto' && (
+              <p className="attempt-summary">Forwarded automatically</p>
+            )}
             {delivery.attempts.map((attempt) => (
               <AttemptResult key={attempt.number} attempt={attempt} />
             ))}
