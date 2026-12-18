@@ -1,0 +1,37 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #fafafa;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.health {
+  padding: 0.75rem 1rem;
+  border: 1px solid #ccc;
+  border-left-width: 6px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+/* Colour supports the text; it is never the only signal. */
+.health--ok {
+  border-left-color: #1a7f37;
+}
+
+.health--bad {
+  border-left-color: #c62828;
+}
+
+.health button {
+  margin-top: 0.5rem;
+}
