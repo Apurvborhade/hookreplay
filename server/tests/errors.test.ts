@@ -65,6 +65,17 @@ describe('error handling', () => {
     expect(res.body.error.code).toBe('INVALID_JSON');
   });
 
+  it('returns 415 for JSON in an unsupported charset', async () => {
+    const res = await request(createTestApp())
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json; charset=latin1')
+      .send('{"email":"dev@example.com","password":"x"}');
+    expect(res.status).toBe(415);
+    expect(res.body).toEqual({
+      error: { code: 'UNSUPPORTED_CHARSET', message: 'Request body must be UTF-8' },
+    });
+  });
+
   it('returns 400 for a malformed URL parameter', async () => {
     const res = await request(appThatThrows()).get('/items/%zz');
     expect(res.status).toBe(400);

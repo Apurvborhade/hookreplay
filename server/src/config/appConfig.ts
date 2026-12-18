@@ -4,8 +4,14 @@ import type { Env } from './env.js';
 export type AppConfig = {
   jwtSecret: string;
   secureCookies: boolean;
+  /** Number of proxies in front of the server; 0 trusts none. */
+  trustProxy: number;
 };
 
 export function appConfigFromEnv(env: Env): AppConfig {
-  return { jwtSecret: env.JWT_SECRET, secureCookies: env.NODE_ENV === 'production' };
+  return {
+    jwtSecret: env.JWT_SECRET,
+    secureCookies: env.NODE_ENV === 'production',
+    trustProxy: env.TRUST_PROXY,
+  };
 }

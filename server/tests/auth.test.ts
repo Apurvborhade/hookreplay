@@ -238,15 +238,51 @@ describe('POST /api/auth/logout', () => {
 });
 
 describe('rate limits', () => {
-  it('returns 429 on the 6th sign-up attempt within an hour', async () => {
+  it('returns 429 on the 6th sign-up within an hour', async () => {
     const app = createTestApp();
     for (let i = 0; i < 5; i++) {
+      const res = await register(app, `user${i}@example.com`);
+      expect(res.status).toBe(201);
+    }
+    const blocked = await register(app, 'user5@example.com');
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+  });
+
+  it('does not count invalid sign-up input towards the sign-up limit', async () => {
+    const app = createTestApp();
+    for (let i = 0; i < 6; i++) {
       const res = await request(app).post('/api/auth/register').send({});
       expect(res.status).toBe(400);
     }
-    const blocked = await request(app).post('/api/auth/register').send({});
+    const res = await register(app);
+    expect(res.status).toBe(201);
+  });
+
+  it('does not count successful logins towards the login limit', async () => {
+    const app = createTestApp();
+    await register(app);
+    for (let i = 0; i < 11; i++) {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: EMAIL, password: PASSWORD });
+      expect(res.status, `login ${i + 1}`).toBe(200);
+    }
+  });
+
+  it('still counts failed logins: the 11th wrong password gets 429', async () => {
+    const app = createTestApp();
+    await register(app);
+    for (let i = 0; i < 10; i++) {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email: EMAIL, password: 'wrong password' });
+      expect(res.status).toBe(401);
+    }
+    const blocked = await request(app)
+      .post('/api/auth/login')
+      .send({ email: EMAIL, password: PASSWORD });
     expect(blocked.status).toBe(429);
-    expect(blocked.body.error.code).toBe('RATE_LIMITED');
   });
 
   it('returns 429 on the 11th login attempt within 15 minutes', async () => {
