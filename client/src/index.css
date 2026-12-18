@@ -99,8 +99,11 @@ button:disabled {
   margin-bottom: 1rem;
 }
 
-.topbar h1 {
-  margin: 0;
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
 }
 
 .topbar-user {
@@ -130,4 +133,145 @@ button:disabled {
 
 .health button {
   margin-top: 0.5rem;
+}
+
+.section {
+  margin: 1.5rem 0;
+}
+
+.section-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: flex-end;
+}
+
+.inline-form .field {
+  flex: 1 1 14rem;
+}
+
+.inline-form .form-error,
+.inline-form .form-success {
+  flex-basis: 100%;
+}
+
+.stacked-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.checkbox-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.checkbox-field input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.field-hint {
+  margin: 0;
+  color: #555;
+}
+
+.form-success {
+  margin: 0;
+  color: #1a7f37;
+}
+
+.empty-state {
+  padding: 1rem;
+  border: 1px dashed #8a8a8a;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.endpoint-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.endpoint-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.endpoint-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.endpoint-card-header h1,
+.endpoint-card-header h2 {
+  margin: 0;
+}
+
+.endpoint-card-header h2 {
+  font-size: 1.1rem;
+}
+
+.status {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.status--active {
+  border-color: #1a7f37;
+  background: #f0f8f2;
+  color: #135c28;
+}
+
+.status--paused {
+  border-color: #8a6100;
+  background: #fff8e6;
+  color: #6b4b00;
+}
+
+.url-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.url-field {
+  flex: 1 1 16rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 6px;
+  background: #f4f4f4;
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+
+.copy-status {
+  min-width: 4rem;
+  color: #135c28;
+}
+
+.button-danger {
+  border-color: #b3261e;
+  color: #b3261e;
 }

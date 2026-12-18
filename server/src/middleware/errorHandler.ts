@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, Response } from 'express';
+import mongoose from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { isDbUnavailableError } from '../config/db.js';
 import { logger } from '../utils/logger.js';
@@ -36,6 +37,11 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   // Express's router throws URIError when a path parameter cannot be decoded (e.g. %zz).
   if (err instanceof URIError) {
     return sendError(res, [400, 'BAD_REQUEST', 'Malformed URL']);
+  }
+
+  // Backstop for an id that skipped route validation: still the client's fault, not a 500.
+  if (err instanceof mongoose.Error.CastError) {
+    return sendError(res, [400, 'INVALID_ID', 'Invalid id']);
   }
 
   const parserReply = bodyParserReply(err);

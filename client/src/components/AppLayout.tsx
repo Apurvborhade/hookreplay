@@ -1,14 +1,16 @@
-import HealthStatus from '../components/HealthStatus';
+import { Link, Outlet } from 'react-router';
 import { useCurrentUser, useLogout } from '../hooks/useAuth';
 
-export default function HomePage() {
+export default function AppLayout() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
 
   return (
-    <main className="page">
+    <div className="page">
       <header className="topbar">
-        <h1>HookReplay</h1>
+        <Link to="/" className="brand">
+          HookReplay
+        </Link>
         <div className="topbar-user">
           <span>
             Signed in as <strong>{user?.email}</strong>
@@ -23,8 +25,9 @@ export default function HomePage() {
           Could not log out: {logout.error.message}
         </p>
       )}
-      <p>Your endpoints will appear here.</p>
-      <HealthStatus />
-    </main>
+      <main>
+        <Outlet />
+      </main>
+    </div>
   );
 }

@@ -5,7 +5,8 @@ import { loadEnv } from '../src/config/env.js';
 
 const VALID_URI = 'mongodb://localhost:27017/hookreplay';
 const VALID_SECRET = 'x'.repeat(32);
-const REQUIRED = { MONGODB_URI: VALID_URI, JWT_SECRET: VALID_SECRET };
+const VALID_PUBLIC_URL = 'https://hooks.example.com';
+const REQUIRED = { MONGODB_URI: VALID_URI, JWT_SECRET: VALID_SECRET, PUBLIC_URL: VALID_PUBLIC_URL };
 
 describe('loadEnv', () => {
   it('applies defaults when only the required variables are set', () => {
@@ -15,7 +16,29 @@ describe('loadEnv', () => {
       MONGODB_URI: VALID_URI,
       JWT_SECRET: VALID_SECRET,
       TRUST_PROXY: 0,
+      PUBLIC_URL: VALID_PUBLIC_URL,
     });
+  });
+
+  it('requires PUBLIC_URL', () => {
+    expect(() => loadEnv({ ...REQUIRED, PUBLIC_URL: undefined })).toThrow(/PUBLIC_URL/);
+  });
+
+  it.each([
+    ['http://localhost:5173', 'http://localhost:5173'],
+    ['https://hooks.example.com/', 'https://hooks.example.com'],
+  ])('accepts PUBLIC_URL=%s as %s', (value, expected) => {
+    expect(loadEnv({ ...REQUIRED, PUBLIC_URL: value }).PUBLIC_URL).toBe(expected);
+  });
+
+  it.each([
+    'ftp://hooks.example.com',
+    'hooks.example.com',
+    'https://hooks.example.com/app',
+    'https://hooks.example.com?x=1',
+    'https://user:pass@hooks.example.com',
+  ])('rejects PUBLIC_URL=%s', (value) => {
+    expect(() => loadEnv({ ...REQUIRED, PUBLIC_URL: value })).toThrow(/PUBLIC_URL/);
   });
 
   it('accepts an Atlas mongodb+srv URI and a numeric PORT string', () => {
