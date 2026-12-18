@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { AppConfig } from './config/appConfig.js';
 import { API_JSON_LIMIT } from './config/constants.js';
+import { createCaptureRouter } from './routes/capture.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createEndpointRouter } from './routes/endpoint.routes.js';
@@ -19,7 +20,8 @@ export function createApp(config: AppConfig): Express {
   app.use(helmet());
   app.use(cookieParser());
 
-  // The /hooks capture route (step 4) goes here, before any body parser, to keep raw bytes.
+  // Must stay above the JSON parser, which would consume the raw bytes.
+  app.use('/hooks', createCaptureRouter());
 
   app.use('/api', requireJson, express.json({ limit: API_JSON_LIMIT }));
   app.use('/api/health', healthRoutes);

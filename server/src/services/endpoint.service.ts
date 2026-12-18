@@ -1,4 +1,5 @@
 import { Endpoint, type EndpointDocument } from '../models/endpoint.model.js';
+import { Event } from '../models/event.model.js';
 import type { CreateEndpointInput, UpdateEndpointInput } from '../schemas/endpoint.schemas.js';
 import { AppError } from '../utils/AppError.js';
 import { isDuplicateKeyError } from '../utils/mongoErrors.js';
@@ -100,7 +101,10 @@ export async function updateEndpoint(
 }
 
 export async function deleteEndpoint(userId: string, id: string): Promise<void> {
-  // TODO(step 4, step 6): also delete this endpoint's events and deliveries.
+  // Events first: if this fails halfway, the endpoint still exists and the user can retry.
+  // A webhook arriving in between leaves one hidden event, which the TTL index removes.
+  // TODO(step 6): also delete this endpoint's deliveries.
+  await Event.deleteMany({ endpointId: id, userId });
   const { deletedCount } = await Endpoint.deleteOne({ _id: id, userId });
   if (deletedCount === 0) throw endpointNotFound();
 }
