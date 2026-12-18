@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import jwt from 'jsonwebtoken';
 import request, { type Response } from 'supertest';
+import '../src/config/db.js';
 import { User } from '../src/models/user.model.js';
+import { ensureIndexes } from '../src/models/index.js';
 import { SESSION_COOKIE_NAME } from '../src/config/constants.js';
 import { createSessionToken } from '../src/services/session.service.js';
 import { createTestApp, TEST_SECRET } from './helpers/app.js';
@@ -36,7 +38,7 @@ async function register(app = createTestApp(), email = EMAIL, password = PASSWOR
 
 beforeAll(async () => {
   await startTestDb();
-  await User.init();
+  await ensureIndexes();
 });
 afterEach(async () => {
   await User.deleteMany({});
