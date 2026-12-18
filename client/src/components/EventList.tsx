@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { Endpoint } from '../api/endpoints';
 import type { EventFilters, EventSummary } from '../api/events';
@@ -25,7 +26,7 @@ function NoEventsYet({ endpoint }: { endpoint: Endpoint }) {
   const command = `curl -X POST "${endpoint.url}" -H "Content-Type: application/json" -d '{"order":42,"status":"paid"}'`;
   return (
     <div className="empty-state">
-      <p>No webhooks yet. Send a test one from your terminal, then select Refresh:</p>
+      <p>No webhooks yet. Send a test one from your terminal and it will appear here:</p>
       <pre className="code-block">{command}</pre>
       <CopyButton text={command} label="Copy command" />
     </div>
@@ -65,7 +66,15 @@ export default function EventList({ endpoint }: { endpoint: Endpoint }) {
   }
 
   const events = useEvents(endpoint.id, toApiFilters(filters));
+  // Only for the button. Live updates refresh in the background without disabling it.
+  const [refreshing, setRefreshing] = useState(false);
   const items = events.data?.pages.flatMap((page) => page.items) ?? [];
+
+  async function refresh() {
+    setRefreshing(true);
+    await events.refetch();
+    setRefreshing(false);
+  }
 
   function renderList() {
     if (events.isPending) return <p role="status">Loading webhooks…</p>;
@@ -104,8 +113,8 @@ export default function EventList({ endpoint }: { endpoint: Endpoint }) {
         <h2 id="webhooks-heading" className="section-title">
           Webhooks
         </h2>
-        <button type="button" onClick={() => events.refetch()} disabled={events.isFetching}>
-          {events.isFetching ? 'Refreshing…' : 'Refresh'}
+        <button type="button" onClick={refresh} disabled={refreshing}>
+          {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
       <EventFilterForm
