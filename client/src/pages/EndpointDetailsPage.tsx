@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Endpoint } from '../api/endpoints';
+import BackLink from '../components/BackLink';
 import EndpointStatus from '../components/EndpointStatus';
 import EndpointUrl from '../components/EndpointUrl';
 import EventList from '../components/EventList';
@@ -89,49 +90,44 @@ export default function EndpointDetailsPage() {
 
   return (
     <>
-      <p>
-        <Link to="/">← All endpoints</Link>
-      </p>
-      <div className="endpoint-card-header">
-        <h1>{endpoint.name}</h1>
-        <EndpointStatus isActive={endpoint.isActive} />
+      <BackLink to="/">All endpoints</BackLink>
+      <div className="page-header">
+        <div className="title-row">
+          <h1>{endpoint.name}</h1>
+          <EndpointStatus isActive={endpoint.isActive} />
+        </div>
+        <EndpointUrl url={endpoint.url} name={endpoint.name} />
       </div>
-      <EndpointUrl url={endpoint.url} name={endpoint.name} />
 
-      <EventList endpoint={endpoint} />
+      <div className="columns">
+        <EventList endpoint={endpoint} />
+        <div className="side settings">
+          <section className="stack" aria-labelledby="status-heading">
+            <h2 id="status-heading">Status</h2>
+            <p>
+              {endpoint.isActive
+                ? 'Accepting webhooks.'
+                : 'Paused. Webhooks sent to this URL are rejected.'}
+            </p>
+            <PauseButton endpoint={endpoint} />
+          </section>
 
-      <section className="section" aria-labelledby="status-heading">
-        <h2 id="status-heading" className="section-title">
-          Status
-        </h2>
-        <p>
-          {endpoint.isActive
-            ? 'Accepting webhooks.'
-            : 'Paused. Webhooks sent to this URL are rejected.'}
-        </p>
-        <PauseButton endpoint={endpoint} />
-      </section>
+          <section className="stack" aria-labelledby="rename-heading">
+            <h2 id="rename-heading">Rename</h2>
+            <RenameForm key={endpoint.name} endpoint={endpoint} />
+          </section>
 
-      <section className="section" aria-labelledby="rename-heading">
-        <h2 id="rename-heading" className="section-title">
-          Rename
-        </h2>
-        <RenameForm key={endpoint.name} endpoint={endpoint} />
-      </section>
+          <section className="stack" aria-labelledby="forwarding-heading">
+            <h2 id="forwarding-heading">Auto-forward</h2>
+            <ForwardingForm endpoint={endpoint} />
+          </section>
 
-      <section className="section" aria-labelledby="forwarding-heading">
-        <h2 id="forwarding-heading" className="section-title">
-          Auto-forward
-        </h2>
-        <ForwardingForm endpoint={endpoint} />
-      </section>
-
-      <section className="section" aria-labelledby="delete-heading">
-        <h2 id="delete-heading" className="section-title">
-          Delete
-        </h2>
-        <DeleteButton endpoint={endpoint} />
-      </section>
+          <section className="stack" aria-labelledby="delete-heading">
+            <h2 id="delete-heading">Delete</h2>
+            <DeleteButton endpoint={endpoint} />
+          </section>
+        </div>
+      </div>
     </>
   );
 }

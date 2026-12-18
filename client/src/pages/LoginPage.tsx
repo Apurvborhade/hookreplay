@@ -16,9 +16,9 @@ export default function LoginPage() {
       serverError={login.error?.message ?? null}
       onSubmit={(credentials) => login.mutate(credentials)}
       footer={
-        <p>
+        <>
           No account yet? <Link to="/register">Create one</Link>
-        </p>
+        </>
       }
     />
   );

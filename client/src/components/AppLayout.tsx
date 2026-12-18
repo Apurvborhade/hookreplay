@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { useCurrentUser, useLogout } from '../hooks/useAuth';
 import { useLiveUpdates } from '../hooks/useLiveUpdates';
+import Brand from './Brand';
 
 export default function AppLayout() {
   const { data: user } = useCurrentUser();
@@ -22,12 +23,11 @@ export default function AppLayout() {
   return (
     <div className="page">
       <header className="topbar">
-        <Link to="/" className="brand">
-          HookReplay
-        </Link>
+        <Brand />
         <div className="topbar-user">
-          <span>
-            Signed in as <strong>{user?.email}</strong>
+          <span className="topbar-email">
+            <span className="signed-in-label">Signed in as </span>
+            <strong>{user?.email}</strong>
           </span>
           <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
             {logout.isPending ? 'Logging out…' : 'Log out'}

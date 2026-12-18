@@ -26,13 +26,13 @@ function DeliveryNote({ delivery }: { delivery: Delivery }) {
   return (
     <>
       {interrupted > 0 && (
-        <p className="attempt-summary">
+        <p className="delivery-note">
           {interrupted} {interrupted === 1 ? 'attempt was' : 'attempts were'} interrupted before the
           result was saved. The target may have received it.
         </p>
       )}
       {status === 'pending' && attemptCount > 0 && nextAttemptAt && (
-        <p className="attempt-summary">
+        <p className="delivery-note">
           Attempt {attemptCount + 1} of {MAX_ATTEMPTS} is due at{' '}
           <time dateTime={nextAttemptAt}>{formatDateTime(nextAttemptAt)}</time>.
         </p>
@@ -44,7 +44,7 @@ function DeliveryNote({ delivery }: { delivery: Delivery }) {
 function AttemptResult({ attempt }: { attempt: Attempt }) {
   return (
     <div>
-      <p className="attempt-summary">
+      <p>
         Attempt {attempt.number}:{' '}
         {attempt.statusCode === null ? attempt.error : `status ${attempt.statusCode}`} (
         {attempt.durationMs} ms)
@@ -82,16 +82,16 @@ export default function DeliveryList({ eventId }: { eventId: string }) {
     <>
       {errorMessage}
       {/* Announces each result to screen readers when it arrives. */}
-      <ul className="endpoint-list" aria-live="polite">
+      <ul className="row-list" aria-live="polite">
         {deliveries.map((delivery) => (
-          <li key={delivery.id} className="endpoint-card">
-            <div className="endpoint-card-header">
+          <li key={delivery.id} className="delivery">
+            <div className="delivery-header">
               <span className={`status status--${delivery.status}`}>{statusLabel(delivery)}</span>
               <time dateTime={delivery.createdAt}>{formatDateTime(delivery.createdAt)}</time>
             </div>
             <span className="delivery-target">{delivery.targetUrl}</span>
             {delivery.trigger === 'auto' && (
-              <p className="attempt-summary">Forwarded automatically</p>
+              <p className="delivery-note">Forwarded automatically</p>
             )}
             {delivery.attempts.map((attempt) => (
               <AttemptResult key={attempt.number} attempt={attempt} />

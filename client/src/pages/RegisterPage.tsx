@@ -16,9 +16,9 @@ export default function RegisterPage() {
       serverError={register.error?.message ?? null}
       onSubmit={(credentials) => register.mutate(credentials)}
       footer={
-        <p>
+        <>
           Already have an account? <Link to="/login">Log in</Link>
-        </p>
+        </>
       }
     />
   );
