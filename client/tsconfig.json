@@ -1,5 +1,5 @@
 {
-  // Vite does the bundling; tsc only type-checks (npm run typecheck).
+  // Vite bundles; tsc only type-checks.
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "module": "ESNext",

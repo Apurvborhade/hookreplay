@@ -1,8 +1,4 @@
-/**
- * An expected failure with a known HTTP status, e.g. "not found" or "invalid input".
- * The error middleware turns it into { error: { code, message } }.
- * Its message is shown to the client, so never put internal details in it.
- */
+/** An expected failure. Its message is sent to the client, so keep internals out of it. */
 export class AppError extends Error {
   readonly status: number;
   readonly code: string;

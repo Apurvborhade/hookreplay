@@ -1,6 +1,5 @@
 {
-  // Type-checks everything in the server workspace, tests included. Emits nothing;
-  // tsconfig.build.json does the real build.
+  // Type-check only (src and tests). tsconfig.build.json emits dist/.
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "module": "NodeNext",

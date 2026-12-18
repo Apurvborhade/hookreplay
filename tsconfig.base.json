@@ -1,5 +1,4 @@
 {
-  // Shared by server and client. Each workspace adds its own module settings.
   "compilerOptions": {
     "target": "ES2023",
     "strict": true,

@@ -10,7 +10,7 @@ describe('GET /api/health', () => {
   beforeAll(startTestDb);
   afterAll(stopTestDb);
 
-  // These two run in order: the second disconnects the database.
+  // Order matters: the second test disconnects the database.
   it('returns 200 when the database is up', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);

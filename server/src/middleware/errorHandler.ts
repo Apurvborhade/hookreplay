@@ -5,8 +5,7 @@ import { logger } from '../utils/logger.js';
 
 type ErrorReply = [status: number, code: string, message: string];
 
-// Errors raised by express.json() carry a `type`. These are the client's fault,
-// so they get a 4xx with a fixed message rather than the parser's own text.
+// Fixed messages, so the parser's own error text never reaches the client.
 const BODY_PARSER_ERRORS: Record<string, ErrorReply> = {
   'entity.parse.failed': [400, 'INVALID_JSON', 'Request body is not valid JSON'],
   'entity.too.large': [413, 'PAYLOAD_TOO_LARGE', 'Request body is too large'],
@@ -22,13 +21,7 @@ function sendError(res: Response, [status, code, message]: ErrorReply): void {
   res.status(status).json({ error: { code, message } });
 }
 
-/**
- * The one place errors become responses. Express 5 sends rejected async
- * handlers here too. Unexpected errors are logged and never shown to the client.
- * `err` is `unknown`: anything can be thrown, so it is checked before use.
- */
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) => {
-  // If the response has started, Express must close the connection itself.
   if (res.headersSent) return next(err);
 
   if (err instanceof AppError) {

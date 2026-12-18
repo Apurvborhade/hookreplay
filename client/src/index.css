@@ -22,7 +22,6 @@ body {
   background: #fff;
 }
 
-/* Colour supports the text; it is never the only signal. */
 .health--ok {
   border-color: #1a7f37;
   background: #f0f8f2;

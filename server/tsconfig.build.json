@@ -1,5 +1,4 @@
 {
-  // Compiles src/ to dist/ for production (npm run build, then npm start).
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,

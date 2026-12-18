@@ -5,7 +5,6 @@ import { createApp } from '../src/app.js';
 import { AppError } from '../src/utils/AppError.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 
-// A tiny app with routes that fail in each way the handler must cover.
 function appThatThrows() {
   const app = express();
   app.get('/expected', () => {
